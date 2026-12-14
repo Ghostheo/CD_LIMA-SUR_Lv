@@ -100,7 +100,7 @@ window.calcHC=function(){
     if(el('hcT1Pct')) el('hcT1Pct').textContent=tot>0?Math.round(t1/tot*100)+'%':'0%';
     if(el('hcT2Pct')) el('hcT2Pct').textContent=tot>0?Math.round(t2/tot*100)+'%':'0%';
     var prod=tr>0?Math.round(tot/tr):0;
-    if(el('hcProd')) el('hcProd').textContent=prod.toLocaleString('es-PE')+' t/pers';
+    if(el('hcProd')) el('hcProd').textContent=prod.toLocaleString('es-PE')+' TN/pers';
     var u1=parseInt(el('hcUT1').value)||0; var u2=parseInt(el('hcUT2').value)||0; var totUT=u1+u2;
     if(el('hcTotalUT')) el('hcTotalUT').textContent=totUT+' UT';
     if(el('hcUT1Ton')) el('hcUT1Ton').textContent=u1>0?Math.round(t1/u1).toLocaleString('es-PE'):'0';
@@ -235,7 +235,7 @@ try{ document.getElementById('buscador').addEventListener('input',function(e){va
       if(g('hcT1Pct')) g('hcT1Pct').textContent=tot>0?Math.round(t1/tot*100)+'%':'0%';
       if(g('hcT2Pct')) g('hcT2Pct').textContent=tot>0?Math.round(t2/tot*100)+'%':'0%';
       var prod=tr>0?Math.round(tot/tr):0;
-      if(g('hcProd')) g('hcProd').textContent=prod.toLocaleString('es-PE')+' t/pers';
+      if(g('hcProd')) g('hcProd').textContent=prod.toLocaleString('es-PE')+' TN/pers';
       var u1=parseInt(g('hcUT1').value)||0;
       var u2=parseInt(g('hcUT2').value)||0;
       var totUT=u1+u2;
@@ -895,174 +895,41 @@ var firebaseConfig={apiKey:"AIzaSyCrSGr6hF8uQTl9PjDAwDaSQpYvH-ZU_wE",authDomain:
 })();
 </script>
 <script>
-// === FIX: PENDIENTE AL CD ES SOLO OBSERVACION, NO SE CALCULA ===
+/* CUADRO 8 FINAL LIMPIO - FIREBASE PARA TODOS, SIN localStorage */
 (function(){
-  function corregir(){
-    var c8=document.getElementById('cuadro8Carga');
-    if(!c8) return;
-    // 1. Etiqueta correcta, sin F1E, y aclarar que es observacion
-    c8.querySelectorAll('td').forEach(function(td){
-      if(td.textContent.indexOf('Pendiente por llegar')!==-1 && !td.querySelector('input')){
-        td.innerHTML='Pendiente por llegar al CD<br><span style="font-size:11px;color:#666;">(Observacion - UT en cochera)</span>';
-      }
-    });
-    // 2. NO borrar lo que escribes en observacion. Si esta vacio, dejar ejemplo, si no, respetar lo tuyo
-    var pend=document.getElementById('c8_pendiente');
-    if(pend){
-      pend.placeholder='Ej: 5 UT en cochera esperando bajar';
-      // Si el parche viejo te lo dejo en "Pendiente por llegar al CD" pelado, dejarlo para que escribas
-      if(pend.value==='Pendiente por llegar F1E al CD' || pend.value==='Pendiente por llegar A1Q al CD'){
-        pend.value='';
-      }
-    }
-    // 3. Total CORRECTO: Pendientes por Cargar = Programadas - Cargados
-    var prog=parseInt(document.getElementById('c8_prog').value); if(!prog) prog=55;
-    var carg=parseInt(document.getElementById('c8_carg').value); if(isNaN(carg)) carg=40;
-    var ruta=parseInt(document.getElementById('c8_ruta').value); if(isNaN(ruta)) ruta=50;
-    var pendientes=prog-carg; if(pendientes<0) pendientes=0;
-    var porcPend=Math.round(pendientes/prog*100);
-    var pc=Math.round(carg/prog*100);
-    var totalEl=document.getElementById('c8_total');
-    var totalPorc=document.getElementById('c8_totalPorc');
-    if(totalEl) totalEl.textContent=pendientes+' UT';
-    if(totalPorc) totalPorc.textContent=porcPend+'%';
-    c8.querySelectorAll('tr').forEach(function(tr){
-      if(tr.textContent.indexOf('Total Cargados')!==-1){
-        if(tr.cells[0]) tr.cells[0].textContent='UT Pendientes por Cargar';
-      }
-    });
-    var estado=document.getElementById('c8Estado');
-    if(estado){
-      if(ruta>carg){
-        estado.style.color='#dc2626';
-        estado.textContent='⚠️ En Ruta ('+ruta+') no puede ser mayor que Cargados ('+carg+')';
-      } else {
-        estado.style.color='#16a34a';
-        estado.textContent='Todo OK - Cargados '+pc+'% | Pendientes por Cargar '+pendientes+' UT ('+porcPend+'%)';
-      }
-    }
-    var fill=document.getElementById('c8Fill');
-    if(fill) fill.style.width=pc+'%';
-    // Guardar observacion tal cual la escribes, sin tocarla
-    try{
-      var datos={prog:document.getElementById('c8_prog').value,carg:document.getElementById('c8_carg').value,fact:document.getElementById('c8_fact').value,ruta:document.getElementById('c8_ruta').value,picking:document.getElementById('c8_picking').value,cierre:document.getElementById('c8_cierre').value,pendiente:pend ? pend.value : ''};
-      localStorage.setItem('cuadro8_final', JSON.stringify(datos));
-    }catch(e){}
+  var creado=false;
+  function crear(){
+    if(creado) return;
+    var v=document.getElementById('ventanaHC'); if(!v||document.getElementById('cuadro8Carga')){creado=!!document.getElementById('cuadro8Carga');return;}
+    var f=null; v.querySelectorAll('div').forEach(function(d){if(d.textContent.indexOf('Desarrollado por Luis Vallejo')!==-1) f=d;});
+    var d=document.createElement('div'); d.id='cuadro8Carga';
+    d.style.cssText='background:#fff;color:#000;border:2px solid #1e3a5f;border-radius:8px;padding:12px;margin-top:12px;';
+    d.innerHTML='<div style="font-weight:bold;text-align:center;margin-bottom:8px;">8. ESTATUS DE CARGA - UNIDADES LIMA SUR</div>'
+    +'<table style="width:100%;border-collapse:collapse;font-size:13px;color:#000;table-layout:fixed;">'
+    +'<tr style="background:#e5e7eb;"><td style="border:1px solid #999;padding:8px;font-weight:bold;width:32%;">Descripcion</td><td style="border:1px solid #999;padding:8px;text-align:center;font-weight:bold;width:26%;">Cantidad</td><td style="border:1px solid #999;padding:8px;text-align:center;font-weight:bold;width:14%;">De</td><td style="border:1px solid #999;padding:8px;text-align:center;font-weight:bold;width:28%;">% del Total</td></tr>'
+    +'<tr><td style="border:1px solid #999;padding:8px;">UT Programadas</td><td style="border:1px solid #999;padding:8px;text-align:center;"><input id="c8_prog" type="number" style="width:70px;border:2px solid #000;padding:5px;text-align:center;font-weight:bold;"></td><td style="border:1px solid #999;padding:8px;text-align:center;">-</td><td style="border:1px solid #999;padding:8px;text-align:center;">100%</td></tr>'
+    +'<tr><td style="border:1px solid #999;padding:8px;">UT Cargados</td><td style="border:1px solid #999;padding:8px;text-align:center;"><input id="c8_carg" type="number" style="width:70px;border:2px solid #000;padding:5px;text-align:center;font-weight:bold;"></td><td style="border:1px solid #999;padding:8px;text-align:center;">/ <span id="c8_t1">55</span></td><td style="border:1px solid #999;padding:8px;text-align:center;"><b id="c8_pCarg">-</b></td></tr>'
+    +'<tr><td style="border:1px solid #999;padding:8px;">UT Facturadas</td><td style="border:1px solid #999;padding:8px;text-align:center;"><input id="c8_fact" type="number" style="width:70px;border:2px solid #000;padding:5px;text-align:center;font-weight:bold;"></td><td style="border:1px solid #999;padding:8px;text-align:center;">/ <span id="c8_t2">55</span></td><td style="border:1px solid #999;padding:8px;text-align:center;"><b id="c8_pFact">-</b></td></tr>'
+    +'<tr><td style="border:1px solid #999;padding:8px;">UT En Ruta</td><td style="border:1px solid #999;padding:8px;text-align:center;"><input id="c8_ruta" type="number" style="width:70px;border:2px solid #000;padding:5px;text-align:center;font-weight:bold;"></td><td style="border:1px solid #999;padding:8px;text-align:center;">/ <span id="c8_t3">55</span></td><td style="border:1px solid #999;padding:8px;text-align:center;"><b id="c8_pRuta">-</b></td></tr>'
+    +'<tr><td style="border:1px solid #999;padding:8px;">Picking</td><td style="border:1px solid #999;padding:8px;text-align:center;"><input id="c8_picking" type="number" style="width:70px;border:2px solid #000;padding:5px;text-align:center;font-weight:bold;"></td><td style="border:1px solid #999;padding:8px;text-align:center;">%</td><td style="border:1px solid #999;padding:8px;text-align:center;"><b id="c8_pPick">-</b></td></tr>'
+    +'<tr><td style="border:1px solid #999;padding:8px;">Cierre</td><td style="border:1px solid #999;padding:8px;text-align:center;"><input id="c8_cierre" type="time" value="08:00" style="width:90px;border:2px solid #000;padding:5px;font-weight:bold;"></td><td style="border:1px solid #999;padding:8px;text-align:center;">AM</td><td style="border:1px solid #999;padding:8px;text-align:center;" id="c8_cierreTxt">08:00 AM</td></tr>'
+    +'<tr><td style="border:1px solid #999;padding:8px;">Pendiente por llegar al CD<br><span style="font-size:11px;color:#666;">(Observacion - UT en cochera)</span></td><td colspan="3" style="border:1px solid #999;padding:8px;"><textarea id="c8_pendiente" placeholder="Ej: 5 UT en cochera esperando bajar al CD..." style="width:100%;height:64px;padding:8px;border:1px solid #999;font-size:13px;resize:vertical;"></textarea></td></tr>'
+    +'<tr style="background:#1e3a5f;color:#fff;"><td style="padding:8px;font-weight:bold;">UT Pendientes por Cargar</td><td style="padding:8px;text-align:center;font-weight:bold;"><span id="c8_total">-</span></td><td style="padding:8px;text-align:center;">UT</td><td style="padding:8px;text-align:center;font-weight:bold;"><span id="c8_totalPorc">-</span></td></tr></table>'
+    +'<div id="c8Estado" style="font-size:12px;color:#16a34a;margin-top:4px;text-align:center;">Cargando...</div>';
+    if(f&&f.parentElement) f.parentElement.insertBefore(d,f); else v.appendChild(d);
+    creado=true;
+    function calc(){var p=+document.getElementById('c8_prog').value||55;var c=+document.getElementById('c8_carg').value||0;var fa=+document.getElementById('c8_fact').value||0;var r=+document.getElementById('c8_ruta').value||0;var pk=+document.getElementById('c8_picking').value||0;document.getElementById('c8_t1').textContent=p;document.getElementById('c8_t2').textContent=p;document.getElementById('c8_t3').textContent=p;document.getElementById('c8_pCarg').textContent=Math.round(c/p*100)+'%';document.getElementById('c8_pFact').textContent=Math.round(fa/p*100)+'%';document.getElementById('c8_pRuta').textContent=Math.round(r/p*100)+'%';document.getElementById('c8_pPick').textContent=pk+'%';var pen=p-c;if(pen<0)pen=0;document.getElementById('c8_total').textContent=pen+' UT';document.getElementById('c8_totalPorc').textContent=Math.round(pen/p*100)+'%';document.getElementById('c8_cierreTxt').textContent=document.getElementById('c8_cierre').value+' AM';var e=document.getElementById('c8Estado');if(r>c)e.style.color='#dc2626',e.textContent='⚠️ En Ruta ('+r+') no puede ser mayor que Cargados ('+c+')';else e.style.color='#16a34a',e.textContent='Todo OK - Cargados '+Math.round(c/p*100)+'% | Pendientes '+pen+' UT';}
+    window.calc8=calc;
+    var ref=(typeof firebase!=='undefined'&&firebase.apps.length)?firebase.database().ref('lima_sur/hc_v2/cuadro8'):null;
+    function guardar(){if(!ref)return;ref.set({prog:document.getElementById('c8_prog').value,carg:document.getElementById('c8_carg').value,fact:document.getElementById('c8_fact').value,ruta:document.getElementById('c8_ruta').value,picking:document.getElementById('c8_picking').value,cierre:document.getElementById('c8_cierre').value,pendiente:document.getElementById('c8_pendiente').value});}
+    ['c8_prog','c8_carg','c8_fact','c8_ruta','c8_picking','c8_cierre','c8_pendiente'].forEach(function(id){var el=document.getElementById(id);el.addEventListener('input',function(){calc();});el.addEventListener('change',function(){calc();guardar();});});
+    if(ref){ref.on('value',function(s){var d=s.val();if(!d||!d.prog){document.getElementById('c8_prog').value=55;document.getElementById('c8_carg').value=40;document.getElementById('c8_fact').value=45;document.getElementById('c8_ruta').value=50;document.getElementById('c8_picking').value=85;document.getElementById('c8_cierre').value='08:00';calc();return;}var set=function(id,v){var e=document.getElementById(id);if(e&&document.activeElement!==e)e.value=v;};set('c8_prog',d.prog);set('c8_carg',d.carg);set('c8_fact',d.fact);set('c8_ruta',d.ruta);set('c8_picking',d.picking);set('c8_cierre',d.cierre);set('c8_pendiente',d.pendiente);calc();});}
+    else{calc();}
+    // TN en mayuscula siempre
+    setInterval(function(){var h=document.getElementById('hcProd');if(h&&h.textContent.indexOf('t/pers')!==-1)h.textContent=h.textContent.replace('t/pers','TN/pers');document.querySelectorAll('*').forEach(function(el){if(el.children.length===0&&el.textContent.indexOf('159,651 t')!==-1)el.textContent=el.textContent.replace('159,651 t','159,651 TN');});},1500);
   }
-  setInterval(corregir, 800);
-  setTimeout(corregir, 300);
-})();
-</script>
-<script>
-/*CUADRO 8 CORTO*/
-(function(){var D=document.getElementById('cuadro8Carga');if(D)D.remove();
-function crear(){var v=document.getElementById('ventanaHC');if(!v||document.getElementById('cuadro8Carga'))return;
-var f=null;v.querySelectorAll('div').forEach(function(d){if(d.textContent.indexOf('Desarrollado')!==-1)f=d;});
-var d=document.createElement('div');d.id='cuadro8Carga';
-d.style.cssText='background:#fff;color:#000;border:2px solid #1e3a5f;border-radius:8px;padding:12px;margin-top:12px;';
-d.innerHTML='<div style="font-weight:bold;text-align:center;margin-bottom:8px;">8. ESTATUS DE CARGA - UNIDADES LIMA SUR</div>'
-+'<table style="width:100%;border-collapse:collapse;font-size:13px;color:#000;">'
-+'<tr style="background:#e5e7eb;"><td style="border:1px solid #999;padding:8px;font-weight:bold;">Descripcion</td><td style="border:1px solid #999;padding:8px;text-align:center;font-weight:bold;">Cantidad</td><td style="border:1px solid #999;padding:8px;text-align:center;font-weight:bold;">% Total</td></tr>'
-+'<tr><td style="border:1px solid #999;padding:8px;">UT Programadas</td><td style="border:1px solid #999;padding:8px;text-align:center;"><input id="c8_prog" type="number" value="55" style="width:70px;border:2px solid #000;padding:5px;text-align:center;font-weight:bold;"></td><td style="border:1px solid #999;padding:8px;text-align:center;">100%</td></tr>'
-+'<tr><td style="border:1px solid #999;padding:8px;">UT Cargados</td><td style="border:1px solid #999;padding:8px;text-align:center;"><input id="c8_carg" type="number" value="40" style="width:70px;border:2px solid #000;padding:5px;text-align:center;font-weight:bold;"> / <span id="c8_t1">55</span></td><td style="border:1px solid #999;padding:8px;text-align:center;"><b id="c8_pCarg">73%</b></td></tr>'
-+'<tr><td style="border:1px solid #999;padding:8px;">UT Facturadas</td><td style="border:1px solid #999;padding:8px;text-align:center;"><input id="c8_fact" type="number" value="45" style="width:70px;border:2px solid #000;padding:5px;text-align:center;font-weight:bold;"> / <span id="c8_t2">55</span></td><td style="border:1px solid #999;padding:8px;text-align:center;"><b id="c8_pFact">82%</b></td></tr>'
-+'<tr><td style="border:1px solid #999;padding:8px;">UT En Ruta</td><td style="border:1px solid #999;padding:8px;text-align:center;"><input id="c8_ruta" type="number" value="50" style="width:70px;border:2px solid #000;padding:5px;text-align:center;font-weight:bold;"> / <span id="c8_t3">55</span></td><td style="border:1px solid #999;padding:8px;text-align:center;"><b id="c8_pRuta">91%</b></td></tr>'
-+'<tr><td style="border:1px solid #999;padding:8px;">Picking</td><td style="border:1px solid #999;padding:8px;text-align:center;"><input id="c8_picking" type="number" value="85" style="width:70px;border:2px solid #000;padding:5px;text-align:center;font-weight:bold;"></td><td style="border:1px solid #999;padding:8px;text-align:center;"><b id="c8_pPick">85%</b></td></tr>'
-+'<tr><td style="border:1px solid #999;padding:8px;">Cierre</td><td style="border:1px solid #999;padding:8px;text-align:center;"><input id="c8_cierre" type="time" value="08:00" style="width:90px;border:2px solid #000;padding:5px;font-weight:bold;"></td><td style="border:1px solid #999;padding:8px;text-align:center;" id="c8_cierreTxt">08:00 AM</td></tr>'
-+'<tr><td style="border:1px solid #999;padding:8px;">Pendiente por llegar al CD<br><span style="font-size:11px;color:#666;">(Observacion - UT en cochera)</span></td><td colspan="2" style="border:1px solid #999;padding:8px;"><input id="c8_pendiente" type="text" placeholder="Ej: 5 UT en cochera" style="width:100%;border:1px solid #999;padding:5px;"></td></tr>'
-+'<tr style="background:#1e3a5f;color:#fff;"><td style="padding:8px;font-weight:bold;">UT Pendientes por Cargar</td><td style="padding:8px;text-align:center;font-weight:bold;"><span id="c8_total">15 UT</span></td><td style="padding:8px;text-align:center;font-weight:bold;"><span id="c8_totalPorc">27%</span></td></tr></table>'
-+'<div id="c8Estado" style="font-size:12px;color:#16a34a;margin-top:4px;text-align:center;">Todo OK - Cargados 73% | Pendientes 15 UT</div>';
-if(f&&f.parentElement)f.parentElement.insertBefore(d,f);else v.appendChild(d);
-function calc(){var p=+document.getElementById('c8_prog').value||55;var c=+document.getElementById('c8_carg').value||0;var fa=+document.getElementById('c8_fact').value||0;var r=+document.getElementById('c8_ruta').value||0;var pk=+document.getElementById('c8_picking').value||0;document.getElementById('c8_t1').textContent=p;document.getElementById('c8_t2').textContent=p;document.getElementById('c8_t3').textContent=p;document.getElementById('c8_pCarg').textContent=Math.round(c/p*100)+'%';document.getElementById('c8_pFact').textContent=Math.round(fa/p*100)+'%';document.getElementById('c8_pRuta').textContent=Math.round(r/p*100)+'%';document.getElementById('c8_pPick').textContent=pk+'%';var pen=p-c;if(pen<0)pen=0;document.getElementById('c8_total').textContent=pen+' UT';document.getElementById('c8_totalPorc').textContent=Math.round(pen/p*100)+'%';document.getElementById('c8_cierreTxt').textContent=document.getElementById('c8_cierre').value+' AM';try{localStorage.setItem('cuadro8_final',JSON.stringify({prog:p,carg:c,fact:fa,ruta:r,picking:pk,cierre:document.getElementById('c8_cierre').value,pendiente:document.getElementById('c8_pendiente').value}));}catch(e){}}
-window.calc8=calc;['c8_prog','c8_carg','c8_fact','c8_ruta','c8_picking','c8_cierre','c8_pendiente'].forEach(function(id){document.getElementById(id).addEventListener('input',calc);document.getElementById(id).addEventListener('change',calc);});
-var L=null;try{L=JSON.parse(localStorage.getItem('cuadro8_final'));}catch(e){}if(L&&L.prog){document.getElementById('c8_prog').value=L.prog;document.getElementById('c8_carg').value=L.carg;document.getElementById('c8_fact').value=L.fact;document.getElementById('c8_ruta').value=L.ruta;document.getElementById('c8_picking').value=L.picking;document.getElementById('c8_cierre').value=L.cierre||'08:00';document.getElementById('c8_pendiente').value=L.pendiente||'';calc();}
-}
-setTimeout(crear,500);setInterval(crear,1000);
-document.addEventListener('click',function(e){if(e.target.textContent.indexOf('HC')!==-1)setTimeout(crear,300);});
-})();
-</script>
-<style>
-/* ALINEAR CUADRO 8 */
-#cuadro8Carga table td:nth-child(2){text-align:center !important;white-space:nowrap !important;}
-#cuadro8Carga input{width:70px !important;vertical-align:middle !important;}
-#cuadro8Carga .c8-fantasma{display:inline-block !important;width:42px !important;visibility:hidden !important;}
-#cuadro8Carga .c8-de{display:inline-block !important;width:42px !important;text-align:left !important;vertical-align:middle !important;}
-</style>
-<script>
-/*ALINEAR 8*/
-(function(){function a(){var c=document.getElementById('cuadro8Carga');if(!c)return;
-[['c8_prog'],['c8_picking'],['c8_cierre']].forEach(function(p){var i=document.getElementById(p[0]);if(!i||i.parentNode.querySelector('.c8-fantasma'))return;var s=document.createElement('span');s.className='c8-fantasma';s.textContent='/ 55';i.parentNode.appendChild(s);});
-[['c8_carg','c8_t1'],['c8_fact','c8_t2'],['c8_ruta','c8_t3']].forEach(function(p){var i=document.getElementById(p[0]);var t=document.getElementById(p[1]);if(!i||!t||t.parentNode.classList.contains('c8-de'))return;var w=document.createElement('span');w.className='c8-de';w.innerHTML=' / ';w.appendChild(t);i.parentNode.appendChild(w);});
-}setTimeout(a,500);setInterval(a,1000);})();
-</script>
-<style>
-/* ALINEAR 8 DEFINITIVO + OBSERVACION GRANDE */
-#cuadro8Carga table td:nth-child(2){text-align:center !important;}
-#cuadro8Carga .c8-box{width:124px !important;margin:0 auto !important;display:flex !important;align-items:center !important;justify-content:center !important;gap:4px !important;}
-#cuadro8Carga .c8-box input{width:70px !important;flex:none !important;}
-#cuadro8Carga .c8-box span{width:50px !important;text-align:left !important;flex:none !important;}
-#cuadro8Carga .c8-box span.c8-fantasma{visibility:hidden !important;}
-#cuadro8Carga textarea{width:100% !important;min-height:60px !important;padding:8px !important;border:1px solid #999 !important;font-size:13px !important;resize:vertical !important;}
-</style>
-<script>
-/* FIX 8: CAJA 124px + TEXTAREA */
-(function(){function f(){
-var c=document.getElementById('cuadro8Carga');if(!c)return;
-// 1. Meter cada input en una caja de 124px centrada
-['c8_prog','c8_carg','c8_fact','c8_ruta','c8_picking','c8_cierre'].forEach(function(id){
-var i=document.getElementById(id);if(!i||i.parentNode.classList.contains('c8-box'))return;
-var td=i.parentNode;
-// Limpiar fantasmas viejos
-td.querySelectorAll('.c8-fantasma,.c8-de').forEach(function(e){e.remove();});
-var box=document.createElement('div');box.className='c8-box';
-var suf=document.createElement('span');
-if(id==='c8_carg')suf.textContent='/ '+document.getElementById('c8_t1').textContent;
-else if(id==='c8_fact')suf.textContent='/ '+document.getElementById('c8_t2').textContent;
-else if(id==='c8_ruta')suf.textContent='/ '+document.getElementById('c8_t3').textContent;
-else {suf.textContent='/ 55';suf.className='c8-fantasma';}
-if(id==='c8_carg'||id==='c8_fact'||id==='c8_ruta'){var t=document.getElementById(id==='c8_carg'?'c8_t1':id==='c8_fact'?'c8_t2':'c8_t3');suf.innerHTML=' / ';suf.appendChild(t);}
-td.innerHTML='';td.appendChild(box);box.appendChild(i);box.appendChild(suf);
-});
-// 2. Cambiar observacion chiquita por textarea grande como el cuadro 5
-var p=document.getElementById('c8_pendiente');
-if(p && p.tagName!=='TEXTAREA'){
-var t=document.createElement('textarea');t.id='c8_pendiente';t.placeholder='Ej: 5 UT en cochera esperando bajar al CD...';t.value=p.value;
-t.addEventListener('input',function(){try{localStorage.setItem('cuadro8_final',JSON.stringify({prog:document.getElementById('c8_prog').value,carg:document.getElementById('c8_carg').value,fact:document.getElementById('c8_fact').value,ruta:document.getElementById('c8_ruta').value,picking:document.getElementById('c8_picking').value,cierre:document.getElementById('c8_cierre').value,pendiente:t.value}));}catch(e){} if(window.calc8)window.calc8();});
-p.parentNode.replaceChild(t,p);
-}
-}setTimeout(f,500);setInterval(f,1200);})();
-</script>
-<style>
-/* FIX 8: ALINEADO + OBSERVACION GRANDE + TN */
-#cuadro8Carga table{table-layout:fixed !important;width:100% !important;}
-#cuadro8Carga table td:nth-child(1){width:35% !important;text-align:center !important;}
-#cuadro8Carga table td:nth-child(2){width:38% !important;text-align:center !important;position:relative !important;}
-#cuadro8Carga table td:nth-child(3){width:27% !important;text-align:center !important;}
-/* Todos los cuadritos centrados en el mismo punto, el / 55 no los empuja */
-#cuadro8Carga input[type="number"],#cuadro8Carga input[type="time"]{width:70px !important;margin:0 auto !important;display:block !important;}
-/* El / 55 queda fijo a la derecha del cuadrito, no lo mueve */
-#cuadro8Carga td:nth-child(2) span{position:absolute !important;left:calc(50% + 40px) !important;top:50% !important;transform:translateY(-50%) !important;width:45px !important;text-align:left !important;}
-#cuadro8Carga td:nth-child(2) span.c8-fantasma{display:none !important;}
-/* Observacion GRANDE como cuadro 5, toda la fila */
-#cuadro8Carga #c8_pendiente{width:100% !important;min-width:100% !important;height:64px !important;min-height:64px !important;padding:8px !important;border:1px solid #999 !important;display:block !important;box-sizing:border-box !important;font-size:13px !important;}
-#cuadro8Carga textarea#c8_pendiente{width:100% !important;height:64px !important;min-height:64px !important;}
-</style>
-<script>
-/* FIX 8 UNA SOLA VEZ: textarea grande + TN mayuscula */
-(function(){
-function fix(){
-var c=document.getElementById('cuadro8Carga');if(!c)return;
-// 1. Observacion: cambiar input chiquito por textarea grande
-var p=document.getElementById('c8_pendiente');
-if(p && p.tagName!=='TEXTAREA'){
-var t=document.createElement('textarea');t.id='c8_pendiente';t.placeholder='Ej: 5 UT en cochera esperando bajar al CD...';t.value=p.value;
-t.addEventListener('input',function(){try{var d=JSON.parse(localStorage.getItem('cuadro8_final')||'{}');d.pendiente=t.value;localStorage.setItem('cuadro8_final',JSON.stringify(d));}catch(e){}});
-p.parentNode.replaceChild(t,p);
-}
-// 2. TN en mayuscula: 5,322 t/pers -> 5,322 TN/pers, 159,651 t -> 159,651 TN
-document.body.innerHTML=document.body.innerHTML.replace(/(\d) t\/pers/g,'$1 TN/pers').replace(/(\d) t /g,'$1 TN ');
-}
-setTimeout(fix,600);
+  setTimeout(crear,500); setInterval(crear,1000);
+  document.addEventListener('click',function(e){if(e.target.textContent.indexOf('HC')!==-1)setTimeout(crear,300);});
 })();
 </script>
 </body>
