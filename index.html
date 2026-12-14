@@ -1032,5 +1032,38 @@ p.parentNode.replaceChild(t,p);
 }
 }setTimeout(f,500);setInterval(f,1200);})();
 </script>
+<style>
+/* FIX 8: ALINEADO + OBSERVACION GRANDE + TN */
+#cuadro8Carga table{table-layout:fixed !important;width:100% !important;}
+#cuadro8Carga table td:nth-child(1){width:35% !important;text-align:center !important;}
+#cuadro8Carga table td:nth-child(2){width:38% !important;text-align:center !important;position:relative !important;}
+#cuadro8Carga table td:nth-child(3){width:27% !important;text-align:center !important;}
+/* Todos los cuadritos centrados en el mismo punto, el / 55 no los empuja */
+#cuadro8Carga input[type="number"],#cuadro8Carga input[type="time"]{width:70px !important;margin:0 auto !important;display:block !important;}
+/* El / 55 queda fijo a la derecha del cuadrito, no lo mueve */
+#cuadro8Carga td:nth-child(2) span{position:absolute !important;left:calc(50% + 40px) !important;top:50% !important;transform:translateY(-50%) !important;width:45px !important;text-align:left !important;}
+#cuadro8Carga td:nth-child(2) span.c8-fantasma{display:none !important;}
+/* Observacion GRANDE como cuadro 5, toda la fila */
+#cuadro8Carga #c8_pendiente{width:100% !important;min-width:100% !important;height:64px !important;min-height:64px !important;padding:8px !important;border:1px solid #999 !important;display:block !important;box-sizing:border-box !important;font-size:13px !important;}
+#cuadro8Carga textarea#c8_pendiente{width:100% !important;height:64px !important;min-height:64px !important;}
+</style>
+<script>
+/* FIX 8 UNA SOLA VEZ: textarea grande + TN mayuscula */
+(function(){
+function fix(){
+var c=document.getElementById('cuadro8Carga');if(!c)return;
+// 1. Observacion: cambiar input chiquito por textarea grande
+var p=document.getElementById('c8_pendiente');
+if(p && p.tagName!=='TEXTAREA'){
+var t=document.createElement('textarea');t.id='c8_pendiente';t.placeholder='Ej: 5 UT en cochera esperando bajar al CD...';t.value=p.value;
+t.addEventListener('input',function(){try{var d=JSON.parse(localStorage.getItem('cuadro8_final')||'{}');d.pendiente=t.value;localStorage.setItem('cuadro8_final',JSON.stringify(d));}catch(e){}});
+p.parentNode.replaceChild(t,p);
+}
+// 2. TN en mayuscula: 5,322 t/pers -> 5,322 TN/pers, 159,651 t -> 159,651 TN
+document.body.innerHTML=document.body.innerHTML.replace(/(\d) t\/pers/g,'$1 TN/pers').replace(/(\d) t /g,'$1 TN ');
+}
+setTimeout(fix,600);
+})();
+</script>
 </body>
 </html>
