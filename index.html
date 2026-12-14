@@ -991,5 +991,72 @@ var firebaseConfig={apiKey:"AIzaSyCrSGr6hF8uQTl9PjDAwDaSQpYvH-ZU_wE",authDomain:
   setTimeout(crear8,300);
 })();
 </script>
+<script>
+// === FIX TOTAL CUADRO 8: NO SUMAR CARGADOS + EN RUTA ===
+(function(){
+  function fixTotal(){
+    var c8=document.getElementById('cuadro8Carga');
+    if(!c8) return;
+    // 1. Cambiar el texto del total falso
+    var totalLabel=c8.querySelector('tr:last-of-type td:first-child');
+    // Buscar la fila azul
+    var filas=c8.querySelectorAll('tr');
+    var filaTotal=null;
+    filas.forEach(function(tr){
+      if(tr.textContent.indexOf('Total Cargados')!==-1) filaTotal=tr;
+    });
+    if(filaTotal){
+      filaTotal.cells[0].textContent='UT Pendientes por Cargar';
+      // El % de pendientes
+    }
+    // 2. Sobreescribir el calculo
+    var calcViejo=window.calc8;
+    window.calc8=function(){
+      var prog=parseInt(document.getElementById('c8_prog').value)||55;
+      var carg=parseInt(document.getElementById('c8_carg').value); if(isNaN(carg)) carg=0;
+      var fact=parseInt(document.getElementById('c8_fact').value); if(isNaN(fact)) fact=0;
+      var ruta=parseInt(document.getElementById('c8_ruta').value); if(isNaN(ruta)) ruta=0;
+      var pick=parseInt(document.getElementById('c8_picking').value); if(isNaN(pick)) pick=0;
+      document.getElementById('c8_t1').textContent=prog;
+      document.getElementById('c8_t2').textContent=prog;
+      document.getElementById('c8_t3').textContent=prog;
+      var pc=Math.round(carg/prog*100), pf=Math.round(fact/prog*100), pr=Math.round(ruta/prog*100);
+      document.getElementById('c8_pCarg').textContent=pc+'%';
+      document.getElementById('c8_pFact').textContent=pf+'%';
+      document.getElementById('c8_pRuta').textContent=pr+'%';
+      document.getElementById('c8_pPick').textContent=pick+'%';
+      // CORRECTO: Pendientes = Programadas - Cargados
+      var pendientes=prog-carg;
+      if(pendientes<0) pendientes=0;
+      var porcPend=Math.round(pendientes/prog*100);
+      document.getElementById('c8_total').textContent=pendientes+' UT';
+      document.getElementById('c8_totalPorc').textContent=porcPend+'%';
+      document.getElementById('c8Fill').style.width=pc+'%';
+      document.getElementById('c8_cierreTxt').textContent=document.getElementById('c8_cierre').value+' AM';
+      // VALIDACION: En Ruta no puede ser mas que Cargados
+      var estado=document.getElementById('c8Estado');
+      if(ruta>carg){
+        estado.style.color='#dc2626';
+        estado.textContent='⚠️ ERROR: En Ruta ('+ruta+') no puede ser mayor que Cargados ('+carg+') - Revisa, solo hay '+prog+' UT';
+      } else if(fact>carg){
+        estado.style.color='#dc2626';
+        estado.textContent='⚠️ Revisa: Facturadas ('+fact+') mayor que Cargados ('+carg+')';
+      } else {
+        estado.style.color='#16a34a';
+        estado.textContent='Todo OK - Cargados '+pc+'% | Pendientes '+pendientes+' UT ('+porcPend+'%) | En Ruta '+pr+'%';
+      }
+      // Guardar
+      try{
+        var datos={prog:prog,carg:carg,fact:fact,ruta:ruta,picking:pick,cierre:document.getElementById('c8_cierre').value,pendiente:document.getElementById('c8_pendiente').value};
+        localStorage.setItem('cuadro8_final', JSON.stringify(datos));
+        if(typeof firebase!=='undefined' && firebase.apps.length) firebase.database().ref('lima_sur/hc_v2/cuadro8').set(datos);
+      }catch(e){}
+    };
+    window.calc8();
+  }
+  setTimeout(fixTotal,500);
+  setTimeout(fixTotal,1500);
+})();
+</script>
 </body>
 </html>
