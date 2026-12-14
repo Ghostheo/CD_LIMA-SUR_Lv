@@ -981,5 +981,19 @@ setTimeout(crear,500);setInterval(crear,1000);
 document.addEventListener('click',function(e){if(e.target.textContent.indexOf('HC')!==-1)setTimeout(crear,300);});
 })();
 </script>
+<style>
+/* ALINEAR CUADRO 8 */
+#cuadro8Carga table td:nth-child(2){text-align:center !important;white-space:nowrap !important;}
+#cuadro8Carga input{width:70px !important;vertical-align:middle !important;}
+#cuadro8Carga .c8-fantasma{display:inline-block !important;width:42px !important;visibility:hidden !important;}
+#cuadro8Carga .c8-de{display:inline-block !important;width:42px !important;text-align:left !important;vertical-align:middle !important;}
+</style>
+<script>
+/*ALINEAR 8*/
+(function(){function a(){var c=document.getElementById('cuadro8Carga');if(!c)return;
+[['c8_prog'],['c8_picking'],['c8_cierre']].forEach(function(p){var i=document.getElementById(p[0]);if(!i||i.parentNode.querySelector('.c8-fantasma'))return;var s=document.createElement('span');s.className='c8-fantasma';s.textContent='/ 55';i.parentNode.appendChild(s);});
+[['c8_carg','c8_t1'],['c8_fact','c8_t2'],['c8_ruta','c8_t3']].forEach(function(p){var i=document.getElementById(p[0]);var t=document.getElementById(p[1]);if(!i||!t||t.parentNode.classList.contains('c8-de'))return;var w=document.createElement('span');w.className='c8-de';w.innerHTML=' / ';w.appendChild(t);i.parentNode.appendChild(w);});
+}setTimeout(a,500);setInterval(a,1000);})();
+</script>
 </body>
 </html>
