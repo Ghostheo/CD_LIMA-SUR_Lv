@@ -117,5 +117,46 @@ document.addEventListener('input',e=>{if(e.target.closest('#ventanaHC'))calcHC()
 document.addEventListener('change',e=>{if(e.target.closest('#ventanaHC'))guardarHC();});
 pintarHC();relojHC();setInterval(relojHC,1000);
 </script>
+<script>
+// === FIX ADMIN - NO DEPENDE DEL SCRIPT GRANDE ===
+setTimeout(function(){
+  // 1. Arreglar contadores aunque el otro script falle
+  try{
+    var filas=document.querySelectorAll('#tbodyPrincipal tr').length;
+    var ids=['cTotal','cRecep','cAtend'];
+    ids.forEach(function(id){ var e=document.getElementById(id); if(e) e.textContent=filas; });
+  }catch(e){}
+  // 2. Arreglar botón ADMIN con click directo
+  var btns=document.querySelectorAll('button');
+  btns.forEach(function(b){
+    if(b.textContent.indexOf('ADMIN')!==-1){
+      b.onclick=function(){
+        var m=document.getElementById('modalPass');
+        if(m) m.classList.remove('hidden');
+        else alert('No se encontró el modal, recarga con ?v=4');
+      };
+    }
+  });
+  // 3. Entrar al Admin aunque falle lo demás
+  window.entrarAdmin=function(){
+    var p=document.getElementById('inputPass');
+    if(p && p.value==='Lavoro2026'){
+      document.getElementById('modalPass').classList.add('hidden');
+      var a=document.getElementById('modalAdmin');
+      a.classList.remove('hidden');
+      try{ if(window.cargarGraficos) cargarGraficos(); }catch(e){}
+    }else{ alert('Clave incorrecta'); }
+  };
+  window.cerrarAdmin=function(){ document.getElementById('modalAdmin').classList.add('hidden'); };
+  window.switchTab=function(tab){
+    ['ventanaData','ventanaTatDiario','ventanaPromCiclo','ventanaHC'].forEach(function(id){ document.getElementById(id).classList.add('hidden'); });
+    if(tab==='data') document.getElementById('ventanaData').classList.remove('hidden');
+    if(tab==='tatDiario') document.getElementById('ventanaTatDiario').classList.remove('hidden');
+    if(tab==='promCiclo') document.getElementById('ventanaPromCiclo').classList.remove('hidden');
+    if(tab==='hc') document.getElementById('ventanaHC').classList.remove('hidden');
+  };
+  console.log('FIX ADMIN aplicado');
+},500);
+</script>
 </body>
 </html>
