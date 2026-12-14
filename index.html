@@ -678,5 +678,63 @@ var firebaseConfig={apiKey:"AIzaSyCrSGr6hF8uQTl9PjDAwDaSQpYvH-ZU_wE",authDomain:
   }catch(e){ console.log(e); }
 })();
 </script>
+<script>
+// === FIX DEFINITIVO: NO GUARDAR HASTA QUE CARGUE TU 50/5 ===
+(function(){
+  // 1. BLOQUEAR todo guardado por 3 segundos al abrir
+  window.HC_LISTO=false;
+  window._bloquearGuardar=true;
+  setTimeout(function(){ window._bloquearGuardar=false; },3000);
+
+  // 2. Cortar todos los guardados automáticos viejos que te borraban
+  try{
+    if(typeof firebase!=='undefined' && firebase.apps.length){
+      var db=firebase.database();
+      db.ref('lima_sur/hc').off();
+      db.ref('lima_sur/hc/unidadesCD').off();
+      db.ref('lima_sur/hc_v2').off();
+      var ref=db.ref('lima_sur/hc_v2');
+
+      // 3. Cargar PRIMERO tu 50/5, y recién ahí desbloquear el guardado
+      ref.once('value').then(function(snap){
+        var d=snap.val(); if(d){
+          var set=function(id,val){ var e=document.getElementById(id); if(e && val!=null && val!=='') e.value=val; };
+          // Solo si Firebase ya tiene tu 50/5, lo ponemos
+          if(d.cd) set('hcUT_CD',d.cd);
+          if(d.cochera) set('hcUT_Cochera',d.cochera);
+          if(d.planificado){ var pl=document.querySelectorAll('.hc-plan'); d.planificado.forEach(function(v,i){ if(pl[i]) pl[i].value=v; }); }
+          if(d.real){ var re=document.querySelectorAll('.hc-real'); d.real.forEach(function(v,i){ if(re[i]) re[i].value=v; }); }
+          set('hcT1',d.t1); set('hcT2',d.t2); set('hcUT1',d.ut1); set('hcUT2',d.ut2);
+          set('hcHora1',d.h1); set('hcHora2',d.h2); set('hcHora3',d.h3); set('hcObs',d.obs);
+          if(window.calcHC) window.calcHC();
+        }
+        // Recién ahora sí se puede guardar
+        window.HC_LISTO=true;
+        window._bloquearGuardar=false;
+        var e=document.getElementById('hcEstado'); if(e) e.textContent='✅ Listo para editar - tu 50/5 ya cargó';
+      });
+
+      // 4. Guardar solo si ya cargó, si no, no guardar
+      window.guardarSeguro=function(){
+        if(window._bloquearGuardar || !window.HC_LISTO){ console.log('Bloqueado, esperando que cargue 50/5'); return; }
+        var plan=[], real=[];
+        document.querySelectorAll('.hc-plan').forEach(function(el){ plan.push(parseInt(el.value)||0); });
+        document.querySelectorAll('.hc-real').forEach(function(el){ real.push(parseInt(el.value)||0); });
+        var g=function(id){ var el=document.getElementById(id); return el?el.value:''; };
+        ref.set({planificado:plan, real:real, t1:g('hcT1'), t2:g('hcT2'), ut1:g('hcUT1'), ut2:g('hcUT2'), h1:g('hcHora1'), h2:g('hcHora2'), h3:g('hcHora3'), obs:g('hcObs'), cd:g('hcUT_CD'), cochera:g('hcUT_Cochera')}).then(function(){
+          var ee=document.getElementById('hcEstado'); if(ee) ee.textContent='✅ Guardado - ya no vuelve a 12/8';
+        });
+        try{ localStorage.setItem('hc_v2', JSON.stringify({cd:g('hcUT_CD'), cochera:g('hcUT_Cochera')})); }catch(err){}
+      };
+      // Cambiar todos los botones para que usen guardarSeguro
+      document.addEventListener('change',function(ev){
+        if(ev.target.closest && ev.target.closest('#ventanaHC')) window.guardarSeguro();
+      });
+      var btnG=document.getElementById('btnGuardarTodo');
+      if(btnG) btnG.onclick=function(){ window.guardarSeguro(); alert('✅ Guardado seguro. Ahora sí se queda 50/5'); };
+    }
+  }catch(e){ console.log(e); }
+})();
+</script>
 </body>
 </html>
