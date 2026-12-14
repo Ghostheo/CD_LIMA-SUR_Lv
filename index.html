@@ -736,5 +736,77 @@ var firebaseConfig={apiKey:"AIzaSyCrSGr6hF8uQTl9PjDAwDaSQpYvH-ZU_wE",authDomain:
   }catch(e){ console.log(e); }
 })();
 </script>
+<script>
+// === FOOTER + OCULTAR X EN MODO CAPTURA ===
+(function(){
+  // 1. CAMBIAR TEXTO DEL CUADRO AZUL DE ABAJO
+  function cambiarFooter(){
+    // Buscar el cuadro azul de abajo
+    var todos=document.querySelectorAll('#ventanaHC div, #ventanaHC p, #ventanaHC span');
+    todos.forEach(function(el){
+      if(el.textContent.indexOf('Estado de Operación:')!==-1 && el.children.length===0){
+        el.innerHTML='Estado de Operaciones: Desarrollado por <b>Luis Vallejo Operaciones - Lavoro</b>';
+        el.style.textAlign='center';
+        el.style.fontWeight='bold';
+      }
+    });
+    // También el div azul completo
+    var footer=document.querySelector('#ventanaHC > div:last-child');
+    if(footer && footer.textContent.indexOf('Estado de Operación')!==-1){
+      footer.innerHTML='<div style="text-align:center;font-weight:bold;color:#fff;padding:10px;">Estado de Operaciones: Desarrollado por Luis Vallejo Operaciones - Lavoro</div>';
+    }
+  }
+  cambiarFooter();
+  setInterval(cambiarFooter,1000);
+
+  // 2. ARREGLAR MODO CAPTURA: QUE OCULTE EL DE LA X (6. RESUMEN PARA WHATSAPP)
+  // Buscar el botón de Modo Captura que ya creamos y mejorar su función
+  var btns=document.querySelectorAll('button');
+  btns.forEach(function(b){
+    if(b.textContent.indexOf('MODO CAPTURA')!==-1){
+      b.onclick=function(){
+        // Ocultar el cuadro 6 que tiene la X
+        var cajas=document.querySelectorAll('#ventanaHC div');
+        cajas.forEach(function(c){
+          if(c.textContent.indexOf('RESUMEN PARA WHATSAPP')!==-1 || c.textContent.indexOf('RESUMEN')!==-1 && c.textContent.indexOf('WHATSAPP')!==-1){
+            // Ocultar el contenedor del cuadro 6
+            var padre=c.closest('div.bg-white');
+            if(padre) padre.style.display='none';
+            c.style.display='none';
+          }
+        });
+        // Ocultar también por id si existe
+        var resumen=document.getElementById('hcResumenWA');
+        if(resumen) resumen.style.display='none';
+        // Buscar por título 6.
+        document.querySelectorAll('#ventanaHC *').forEach(function(el){
+          if(el.textContent.trim().startsWith('6. RESUMEN')){
+            var box=el.closest('div.bg-white'); if(box) box.style.display='none';
+          }
+        });
+        // Ocultar todos los botones menos el de salir
+        document.querySelectorAll('button').forEach(function(bb){ if(bb.id!=='btnSalirCaptura') bb.style.display='none'; });
+        // Ocultar ADMIN DASHBOARD y el texto de arriba que sobra
+        document.querySelectorAll('*').forEach(function(el){
+          if(el.textContent.trim()==='ADMIN DASHBOARD') el.style.display='none';
+        });
+        // Botón para salir, pero que se pueda ocultar para la captura final
+        var salir=document.getElementById('btnSalirCaptura');
+        if(!salir){
+          salir=document.createElement('button');
+          salir.id='btnSalirCaptura';
+          salir.textContent='❌ SALIR DE MODO CAPTURA';
+          salir.style.cssText='position:fixed;top:10px;right:10px;z-index:9999;background:#dc2626;color:#fff;padding:10px;border-radius:8px;font-weight:bold;';
+          salir.onclick=function(){ location.reload(); };
+          document.body.appendChild(salir);
+          // Al tocar 2 veces el salir, se esconde para que no salga en la captura
+          salir.ondblclick=function(){ salir.style.display='none'; alert('Botón oculto para tu captura. Para salir, actualiza la página.'); };
+        }
+        alert('📸 Modo captura listo. El cuadro 6 con la X ya NO sale. El cuadro azul de abajo ya dice: Desarrollado por Luis Vallejo Operaciones - Lavoro. Toma tu captura. Para salir, dale a SALIR o actualiza.');
+      };
+    }
+  });
+})();
+</script>
 </body>
 </html>
