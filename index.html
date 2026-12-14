@@ -66,14 +66,17 @@ document.addEventListener('change',e=>{if(e.target.closest('#ventanaHC'))guardar
 pintarHC();relojHC();setInterval(relojHC,1000);
 </script>
 <script>
-// === HC DETALLADO + GRAFICO - PEGAR ANTES DE </body> ===
+// === HC DETALLADO QUE NO SE DEJA BORRAR - PEGAR ANTES DE </body> ===
 (function(){
 var cargosHC=["Supervisor SSOMA","Supervisor Operación","Almacenero","Facturador","Montacarguistas","Controladores","Auxiliar Almacén"];
-var planHC=[1,1,1,1,2,4,18];
-var realHC=[1,1,1,1,2,4,20];
-var box=document.getElementById('ventanaHC');
-if(!box) return;
-box.innerHTML=`
+var planHC=[1,1,1,1,2,4,18]; var realHC=[1,1,1,1,2,4,20];
+var hcChartObj=null;
+
+function aplicarHC(){
+  var box=document.getElementById('ventanaHC'); if(!box) return;
+  // Si ya está el gráfico, no hacer nada
+  if(document.getElementById('hcChart')){ calc(); return; }
+  box.innerHTML=`
 <div class="bg-[#1a3a5c] text-white text-center font-black py-3 text-[20px] rounded-lg border border-black">REPORTE DE OPERACIONES LAVORO - DEPRODECA T3</div>
 <div class="text-center text-[12px] py-2">Operación Logística • Resumen de Turno • Fecha: <b id="hcFecha">--/--/----</b> • Hora: <b id="hcHora">--:--:--</b> • <span class="text-green-700 font-bold">● Sincronizado Firebase</span></div>
 <div class="grid grid-cols-3 gap-2 mb-3">
@@ -113,51 +116,40 @@ box.innerHTML=`
 <div class="bg-[#1a3a5c] text-white text-center py-3 rounded-lg mt-3 text-[12px]">Estado de Operación: <b>COMPLETADO</b> • Reporte generado para envío instantáneo • <span id="hcFooterFecha">--/--/---- --:--:--</span></div>
 <div class="text-center mt-2"><button onclick="guardarHC2()" class="bg-green-600 text-white px-4 py-2 rounded border border-black text-[12px] font-bold">💾 GUARDAR HC EN FIREBASE</button> <span id="hcEstado" class="text-[11px] text-green-700"></span></div>
 `;
-
-var hcChartObj=null;
-function pintarHC2(){
   var tbody=document.querySelector('#hcTabla tbody');
   tbody.innerHTML=cargosHC.map((c,i)=>`<tr><td class="p-2 border">${c}</td><td class="p-2 border text-center"><input class="hc-plan w-14 border-2 border-black text-center font-bold" type="number" value="${planHC[i]}"></td><td class="p-2 border text-center"><input class="hc-real w-14 border-2 border-black text-center font-bold" type="number" value="${realHC[i]}"></td><td class="p-2 border text-center hc-dif">0</td><td class="p-2 border text-center hc-pct">100%</td></tr>`).join('')+`<tr class="bg-[#1a3a5c] text-white font-bold"><td class="p-2 border">Total</td><td class="p-2 border text-center" id="hcTotalPlan">28</td><td class="p-2 border text-center" id="hcTotalReal">30</td><td class="p-2 border text-center" id="hcTotalDif">+2</td><td class="p-2 border text-center" id="hcTotalPct">107%</td></tr>`;
-  calcHC2();
+  calc();
 }
-function calcHC2(){
+function calc(){
+  if(!document.getElementById('hcChart')) return;
   let tp=0,tr=0;
-  document.querySelectorAll('#hcTabla tbody tr').forEach(r=>{let p=r.querySelector('.hc-plan'),a=r.querySelector('.hc-real');if(!p||!a)return;let pv=parseInt(p.value)||0,av=parseInt(a.value)||0;tp+=pv;tr+=av;let dif=av-pv;r.querySelector('.hc-dif').textContent=dif>0?'+'+dif:dif;r.querySelector('.hc-pct').textContent=pv>0?Math.round(av/pv*100)+'%':'0%';});
-  document.getElementById('hcTotalPlan').textContent=tp;
-  document.getElementById('hcTotalReal').textContent=tr;
+  document.querySelectorAll('#hcTabla tbody tr').forEach(r=>{let p=r.querySelector('.hc-plan'),a=r.querySelector('.hc-real');if(!p||!a)return;let pv=parseInt(p.value)||0,av=parseInt(a.value)||0;tp+=pv;tr+=av;let dif=av-pv;let d=r.querySelector('.hc-dif'); if(d) d.textContent=dif>0?'+'+dif:dif; let pc=r.querySelector('.hc-pct'); if(pc) pc.textContent=pv>0?Math.round(av/pv*100)+'%':'0%';});
+  document.getElementById('hcTotalPlan').textContent=tp; document.getElementById('hcTotalReal').textContent=tr;
   let difT=tr-tp; document.getElementById('hcTotalDif').textContent=difT>0?'+'+difT:difT;
   let pct=tp>0?Math.round(tr/tp*100):0; document.getElementById('hcTotalPct').textContent=pct+'%';
   document.getElementById('hcCumplimientoTotal').textContent=pct+'%';
   let faltas=Math.max(0,tp-tr); let tasaF=tp>0?Math.round(faltas/tp*100):0;
-  document.getElementById('hcFaltas').textContent=tasaF+'%';
-  document.getElementById('hcAsistencia').textContent=(100-tasaF)+'%';
+  document.getElementById('hcFaltas').textContent=tasaF+'%'; document.getElementById('hcAsistencia').textContent=(100-tasaF)+'%';
   let tot=(parseFloat(document.getElementById('hcT1').value)||0)+(parseFloat(document.getElementById('hcT2').value)||0);
-  document.getElementById('hcTotalTon').textContent=tot.toLocaleString('es-PE');
-  document.getElementById('hcTotalTon2').textContent=tot.toLocaleString('es-PE')+' t';
+  document.getElementById('hcTotalTon').textContent=tot.toLocaleString('es-PE'); document.getElementById('hcTotalTon2').textContent=tot.toLocaleString('es-PE')+' t';
   let totUT=(parseInt(document.getElementById('hcUT1').value)||0)+(parseInt(document.getElementById('hcUT2').value)||0);
   document.getElementById('hcTotalUT').textContent=totUT+' UT';
-  dibujarHCChart();
-}
-function dibujarHCChart(){
   var plan=[]; var real=[];
   document.querySelectorAll('.hc-plan').forEach(e=>plan.push(parseInt(e.value)||0));
   document.querySelectorAll('.hc-real').forEach(e=>real.push(parseInt(e.value)||0));
-  var ctx=document.getElementById('hcChart'); if(!ctx) return;
-  if(hcChartObj) hcChartObj.destroy();
-  hcChartObj=new Chart(ctx,{type:'bar',data:{labels:cargosHC,datasets:[{label:'Planificado',data:plan,[STRIPPED]{label:'Real (A)',data:real,[STRIPPED]},options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,grid:{display:false}},y:{ticks:{font:{size:10}},grid:{display:false}}}}});
+  var ctx=document.getElementById('hcChart'); if(ctx){ if(hcChartObj) hcChartObj.destroy(); hcChartObj=new Chart(ctx,{type:'bar',data:{labels:cargosHC,[STRIPPED] (A)',data:real,[STRIPPED]},options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,grid:{display:false}},y:{ticks:{font:{size:10}},grid:{display:false}}}}}); }
+  let a=new Date(); let f=a.toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit',year:'numeric'}); let h=a.toLocaleTimeString('es-PE');
+  document.getElementById('hcFecha').textContent=f; document.getElementById('hcHora').textContent=h; document.getElementById('hcFooterFecha').textContent=f+' '+h;
 }
 window.guardarHC2=function(){
-  var plan=[],real=[];
-  document.querySelectorAll('.hc-plan').forEach(e=>plan.push(parseInt(e.value)||0));
-  document.querySelectorAll('.hc-real').forEach(e=>real.push(parseInt(e.value)||0));
-  var data={cargos:cargosHC,planificado:plan,real:real,t1:document.getElementById('hcT1').value,t2:document.getElementById('hcT2').value,ut1:document.getElementById('hcUT1').value,ut2:document.getElementById('hcUT2').value,h1:document.getElementById('hcHora1').value,h2:document.getElementById('hcHora2').value,h3:document.getElementById('hcHora3').value,fecha:new Date().toLocaleDateString('es-PE')};
-  try{ if(typeof refHC!=='undefined'){ refHC.set(data).then(()=>{document.getElementById('hcEstado').textContent='✅ Guardado y sincronizado';}); } }catch(e){}
+  var plan=[],real=[]; document.querySelectorAll('.hc-plan').forEach(e=>plan.push(parseInt(e.value)||0)); document.querySelectorAll('.hc-real').forEach(e=>real.push(parseInt(e.value)||0));
+  var data={planificado:plan,real:real,t1:document.getElementById('hcT1').value,t2:document.getElementById('hcT2').value,ut1:document.getElementById('hcUT1').value,ut2:document.getElementById('hcUT2').value,h1:document.getElementById('hcHora1').value,h2:document.getElementById('hcHora2').value,h3:document.getElementById('hcHora3').value,fecha:new Date().toLocaleDateString('es-PE')};
+  try{ if(typeof refHC!=='undefined') refHC.set(data).then(()=>{document.getElementById('hcEstado').textContent='✅ Guardado';}); }catch(e){}
 };
-function relojHC2(){let a=new Date();let f=a.toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit',year:'numeric'});let h=a.toLocaleTimeString('es-PE');document.getElementById('hcFecha').textContent=f;document.getElementById('hcHora').textContent=h;document.getElementById('hcFooterFecha').textContent=f+' '+h;}
-document.addEventListener('input',e=>{if(e.target.closest('#ventanaHC')) calcHC2();});
-document.addEventListener('change',e=>{if(e.target.closest('#ventanaHC')) guardarHC2();});
-try{ if(typeof refHC!=='undefined'){ refHC.on('value',snap=>{let d=snap.val(); if(!d) return; if(d.planificado) planHC=d.planificado; if(d.real) realHC=d.real; pintarHC2(); if(d.t1!=null) document.getElementById('hcT1').value=d.t1; if(d.t2!=null) document.getElementById('hcT2').value=d.t2; if(d.ut1!=null) document.getElementById('hcUT1').value=d.ut1; if(d.ut2!=null) document.getElementById('hcUT2').value=d.ut2; if(d.h1) document.getElementById('hcHora1').value=d.h1; if(d.h2) document.getElementById('hcHora2').value=d.h2; if(d.h3) document.getElementById('hcHora3').value=d.h3; calcHC2(); }); } }catch(e){}
-pintarHC2(); relojHC2(); setInterval(relojHC2,1000);
+document.addEventListener('input',e=>{if(e.target.closest('#ventanaHC')) calc();});
+aplicarHC();
+// Esto es lo clave: cada 2 seg revisa si el viejo lo borró y lo vuelve a poner
+setInterval(aplicarHC,2000);
 })();
 </script>
 </body>
