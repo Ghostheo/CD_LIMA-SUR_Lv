@@ -118,45 +118,35 @@ document.addEventListener('change',e=>{if(e.target.closest('#ventanaHC'))guardar
 pintarHC();relojHC();setInterval(relojHC,1000);
 </script>
 <script>
-// === FIX ADMIN - NO DEPENDE DEL SCRIPT GRANDE ===
+// === RESTAURAR LISTA DE PERSONAL ===
 setTimeout(function(){
-  // 1. Arreglar contadores aunque el otro script falle
-  try{
-    var filas=document.querySelectorAll('#tbodyPrincipal tr').length;
-    var ids=['cTotal','cRecep','cAtend'];
-    ids.forEach(function(id){ var e=document.getElementById(id); if(e) e.textContent=filas; });
-  }catch(e){}
-  // 2. Arreglar botón ADMIN con click directo
-  var btns=document.querySelectorAll('button');
-  btns.forEach(function(b){
-    if(b.textContent.indexOf('ADMIN')!==-1){
-      b.onclick=function(){
-        var m=document.getElementById('modalPass');
-        if(m) m.classList.remove('hidden');
-        else alert('No se encontró el modal, recarga con ?v=4');
-      };
+  var cargos=["Supervisor SSOMA","Supervisor Operación","Almacenero","Facturador","Montacarguistas","Controladores","Auxiliar Almacén"];
+  var plan=[1,1,1,1,2,4,18]; var real=[1,1,1,1,2,4,20];
+  function llenar(){
+    var tbody=document.querySelector('#hcTabla tbody');
+    if(!tbody) return;
+    // Si ya tiene filas, no hacer nada
+    if(tbody.querySelectorAll('tr').length>0) return;
+    var html="";
+    for(var i=0;i<cargos.length;i++){
+      var dif=real[i]-plan[i];
+      var pct=plan[i]>0?Math.round(real[i]/plan[i]*100):0;
+      html+='<tr><td class="p-2 border">'+cargos[i]+'</td><td class="p-2 border text-center"><input class="hc-plan w-14 border-2 border-black text-center font-bold" type="number" value="'+plan[i]+'"></td><td class="p-2 border text-center"><input class="hc-real w-14 border-2 border-black text-center font-bold" type="number" value="'+real[i]+'"></td><td class="p-2 border text-center hc-dif">'+(dif>0?'+'+dif:dif)+'</td><td class="p-2 border text-center hc-pct">'+pct+'%</td></tr>';
     }
-  });
-  // 3. Entrar al Admin aunque falle lo demás
-  window.entrarAdmin=function(){
-    var p=document.getElementById('inputPass');
-    if(p && p.value==='Lavoro2026'){
-      document.getElementById('modalPass').classList.add('hidden');
-      var a=document.getElementById('modalAdmin');
-      a.classList.remove('hidden');
-      try{ if(window.cargarGraficos) cargarGraficos(); }catch(e){}
-    }else{ alert('Clave incorrecta'); }
-  };
-  window.cerrarAdmin=function(){ document.getElementById('modalAdmin').classList.add('hidden'); };
-  window.switchTab=function(tab){
-    ['ventanaData','ventanaTatDiario','ventanaPromCiclo','ventanaHC'].forEach(function(id){ document.getElementById(id).classList.add('hidden'); });
-    if(tab==='data') document.getElementById('ventanaData').classList.remove('hidden');
-    if(tab==='tatDiario') document.getElementById('ventanaTatDiario').classList.remove('hidden');
-    if(tab==='promCiclo') document.getElementById('ventanaPromCiclo').classList.remove('hidden');
-    if(tab==='hc') document.getElementById('ventanaHC').classList.remove('hidden');
-  };
-  console.log('FIX ADMIN aplicado');
-},500);
+    html+='<tr class="bg-[#1a3a5c] text-white font-bold"><td class="p-2 border">Total</td><td class="p-2 border text-center" id="hcTotalPlan">28</td><td class="p-2 border text-center" id="hcTotalReal">30</td><td class="p-2 border text-center" id="hcTotalDif">+2</td><td class="p-2 border text-center" id="hcTotalPct">107%</td></tr>';
+    tbody.innerHTML=html;
+    // Dibujar gráfico si está vacío
+    try{
+      var ctx=document.getElementById('hcChart');
+      if(ctx && !ctx.dataset.lleno){
+        ctx.dataset.lleno="1";
+        new Chart(ctx,{type:'bar',data:{labels:cargos,[STRIPPED] (A)',data:real,[STRIPPED]},options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true},y:{ticks:{font:{size:10}}}}}});
+      }
+    }catch(e){}
+  }
+  llenar();
+  setInterval(llenar,1500);
+},800);
 </script>
 </body>
 </html>
