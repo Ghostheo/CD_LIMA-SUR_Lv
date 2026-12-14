@@ -976,5 +976,51 @@ var firebaseConfig={apiKey:"AIzaSyCrSGr6hF8uQTl9PjDAwDaSQpYvH-ZU_wE",authDomain:
   // Si Firebase ya tiene tu numero, ese es el que queda.
 })();
 </script>
+<script>
+/* FIX: QUE EL BOTON GUARDAR TODO NO BORRE EL 8 */
+(function(){
+  function leer8(){
+    return {
+      prog:document.getElementById('c8_prog')?document.getElementById('c8_prog').value:'',
+      carg:document.getElementById('c8_carg')?document.getElementById('c8_carg').value:'',
+      fact:document.getElementById('c8_fact')?document.getElementById('c8_fact').value:'',
+      ruta:document.getElementById('c8_ruta')?document.getElementById('c8_ruta').value:'',
+      picking:document.getElementById('c8_picking')?document.getElementById('c8_picking').value:'',
+      cierre:document.getElementById('c8_cierre')?document.getElementById('c8_cierre').value:'',
+      pendiente:document.getElementById('c8_pendiente')?document.getElementById('c8_pendiente').value:''
+    };
+  }
+  function escribir8(){
+    try{
+      if(typeof firebase!=='undefined'&&firebase.apps.length){
+        firebase.database().ref('lima_sur/hc_v2/cuadro8').set(leer8());
+      }
+    }catch(e){}
+  }
+  // 1. Guardar el 8 en cada tecla
+  ['c8_prog','c8_carg','c8_fact','c8_ruta','c8_picking','c8_cierre','c8_pendiente'].forEach(function(id){
+    var el=document.getElementById(id); if(!el) return;
+    el.addEventListener('input',function(){ if(window.calc8) window.calc8(); });
+  });
+  // 2. Lo importante: cuando le das a GUARDAR TODO, espera a que termine y vuelve a escribir el 8
+  document.querySelectorAll('button').forEach(function(b){
+    if(b.textContent.indexOf('GUARDAR Y SINCRONIZAR')!==-1 && !b.dataset.c8fix){
+      b.dataset.c8fix='1';
+      b.addEventListener('click',function(){
+        var datos=leer8();
+        // Guardar antes, durante y despues del guardado principal
+        setTimeout(function(){ try{firebase.database().ref('lima_sur/hc_v2/cuadro8').set(datos);}catch(e){} },300);
+        setTimeout(function(){ try{firebase.database().ref('lima_sur/hc_v2/cuadro8').set(leer8());}catch(e){} },1200);
+        setTimeout(function(){ try{firebase.database().ref('lima_sur/hc_v2/cuadro8').set(leer8());}catch(e){} },2500);
+      });
+    }
+  });
+  // 3. Cuando cambias y sales del cuadrito, guardar
+  ['c8_prog','c8_carg','c8_fact','c8_ruta','c8_picking','c8_cierre','c8_pendiente'].forEach(function(id){
+    var el=document.getElementById(id); if(!el) return;
+    el.addEventListener('change',escribir8);
+  });
+})();
+</script>
 </body>
 </html>
