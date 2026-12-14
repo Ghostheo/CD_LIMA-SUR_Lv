@@ -1022,5 +1022,59 @@ var firebaseConfig={apiKey:"AIzaSyCrSGr6hF8uQTl9PjDAwDaSQpYvH-ZU_wE",authDomain:
   });
 })();
 </script>
+<script>
+/* GUARDAR TODO DEL 1 AL 8 - UN SOLO BOTON, SIN QUE SE BORRE NADA */
+(function(){
+  function leer8(){
+    return {
+      prog:document.getElementById('c8_prog')?document.getElementById('c8_prog').value:'',
+      carg:document.getElementById('c8_carg')?document.getElementById('c8_carg').value:'',
+      fact:document.getElementById('c8_fact')?document.getElementById('c8_fact').value:'',
+      ruta:document.getElementById('c8_ruta')?document.getElementById('c8_ruta').value:'',
+      picking:document.getElementById('c8_picking')?document.getElementById('c8_picking').value:'',
+      cierre:document.getElementById('c8_cierre')?document.getElementById('c8_cierre').value:'',
+      pendiente:document.getElementById('c8_pendiente')?document.getElementById('c8_pendiente').value:''
+    };
+  }
+  function guardar1al8(){
+    try{
+      if(typeof firebase==='undefined'||!firebase.apps.length) return;
+      // update en el nodo padre, NO set, para que no borre del 1 al 7
+      firebase.database().ref('lima_sur/hc_v2').update({cuadro8: leer8()});
+    }catch(e){}
+  }
+  // 1. Cada vez que cambias el 8, guardarlo al instante en el mismo lugar que el 1 al 7
+  ['c8_prog','c8_carg','c8_fact','c8_ruta','c8_picking','c8_cierre','c8_pendiente'].forEach(function(id){
+    var el=document.getElementById(id); if(!el) return;
+    el.addEventListener('change',guardar1al8);
+    el.addEventListener('input',function(){ if(window.calc8) window.calc8(); });
+  });
+  // 2. El boton GUARDAR TODO ahora guarda del 1 al 8
+  document.querySelectorAll('button').forEach(function(b){
+    if(b.textContent.indexOf('GUARDAR Y SINCRONIZAR')!==-1 && !b.dataset.guardar18){
+      b.dataset.guardar18='1';
+      b.addEventListener('click',function(){
+        // Guardar el 8 antes, durante y despues del guardado del 1 al 7
+        guardar1al8();
+        setTimeout(guardar1al8,800);
+        setTimeout(guardar1al8,1800);
+        setTimeout(guardar1al8,3000);
+      });
+    }
+  });
+  // 3. TN fijo en los 3 lugares, sin parpadeo: solo cuando cambia el texto
+  var obs=new MutationObserver(function(){
+    document.querySelectorAll('*').forEach(function(el){
+      if(el.children.length===0 && el.textContent.indexOf('159,651 t')!==-1){
+        el.textContent=el.textContent.replace('159,651 t','159,651 TN');
+      }
+      if(el.children.length===0 && el.textContent.indexOf('t/pers')!==-1){
+        el.textContent=el.textContent.replace('t/pers','TN/pers');
+      }
+    });
+  });
+  obs.observe(document.body,{childList:true,subtree:true,characterData:true});
+})();
+</script>
 </body>
 </html>
