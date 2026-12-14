@@ -894,5 +894,98 @@ var firebaseConfig={apiKey:"AIzaSyCrSGr6hF8uQTl9PjDAwDaSQpYvH-ZU_wE",authDomain:
   });
 })();
 </script>
+<!-- === CUADRO 8: ESTATUS DE CARGA UNIDADES LIMA SUR === -->
+<script>
+(function(){
+  function crearCuadro8(){
+    var ventana=document.getElementById('ventanaHC');
+    if(!ventana) return;
+    if(document.getElementById('cuadro8Carga')) return;
+    // Buscar el cuadro 7 o el footer azul para poner el 8 justo antes del azul
+    var footer=null;
+    ventana.querySelectorAll('div').forEach(function(d){
+      if(d.textContent.indexOf('Desarrollado por Luis Vallejo')!==-1) footer=d;
+    });
+    var div=document.createElement('div');
+    div.id='cuadro8Carga';
+    div.className='bg-white rounded-lg p-3 mt-3';
+    div.style.border='2px solid #2563eb';
+    div.innerHTML=`
+      <h3 style="font-weight:bold;color:#1e40af;margin-bottom:8px;">8. ESTATUS DE CARGA - UNIDADES LIMA SUR</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:14px;">
+        <div>🚛 UT PROGRAMADAS: <input id="c8_prog" type="number" value="55" style="width:60px;border:1px solid #ccc;border-radius:6px;padding:4px;text-align:center;font-weight:bold;"></div>
+        <div>📦 UT CARGADOS: <input id="c8_carg" type="number" value="33" style="width:60px;border:1px solid #ccc;border-radius:6px;padding:4px;text-align:center;font-weight:bold;"> / <span id="c8_prog2">55</span> <b id="c8_porcCarg" style="color:#2563eb;">60%</b></div>
+        <div>📑 UT FACTURADAS: <input id="c8_fact" type="number" value="55" style="width:60px;border:1px solid #ccc;border-radius:6px;padding:4px;text-align:center;font-weight:bold;"> / <span id="c8_prog3">55</span> <b id="c8_porcFact" style="color:#16a34a;">100%</b></div>
+        <div>🚚 UT EN RUTA: <input id="c8_ruta" type="number" value="0" style="width:60px;border:1px solid #ccc;border-radius:6px;padding:4px;text-align:center;font-weight:bold;"> / <span id="c8_prog4">55</span> <b id="c8_porcRuta" style="color:#dc2626;">0%</b></div>
+        <div>📦 Picking: <input id="c8_picking" type="number" value="85" style="width:60px;border:1px solid #ccc;border-radius:6px;padding:4px;text-align:center;font-weight:bold;"> % <b id="c8_porcPicking" style="color:#ea580c;">85%</b></div>
+        <div>⏰ CIERRE: <input id="c8_cierre" type="time" value="08:00" style="border:1px solid #ccc;border-radius:6px;padding:4px;font-weight:bold;"> AM</div>
+      </div>
+      <div style="margin-top:8px;font-size:13px;">📝 Pendiente por llegar F1E al CD: <input id="c8_pendiente" type="text" value="Pendiente por llegar F1E al CD" style="width:75%;border:1px solid #ccc;border-radius:6px;padding:4px;"></div>
+      <div id="c8Barra" style="margin-top:10px;background:#e5e7eb;height:12px;border-radius:99px;overflow:hidden;"><div id="c8BarraFill" style="background:#16a34a;height:100%;width:60%;"></div></div>
+      <div id="c8Estado" style="font-size:12px;color:#16a34a;margin-top:4px;">✅ Todo OK - % calculados</div>
+    `;
+    if(footer && footer.parentElement) footer.parentElement.insertBefore(div, footer);
+    else ventana.appendChild(div);
+
+    function calc8(){
+      var prog=parseInt(document.getElementById('c8_prog').value)||0;
+      var carg=parseInt(document.getElementById('c8_carg').value)||0;
+      var fact=parseInt(document.getElementById('c8_fact').value)||0;
+      var ruta=parseInt(document.getElementById('c8_ruta').value)||0;
+      var pick=parseInt(document.getElementById('c8_picking').value)||0;
+      document.getElementById('c8_prog2').textContent=prog;
+      document.getElementById('c8_prog3').textContent=prog;
+      document.getElementById('c8_prog4').textContent=prog;
+      var pc=prog?Math.round(carg/prog*100):0;
+      var pf=prog?Math.round(fact/prog*100):0;
+      var pr=prog?Math.round(ruta/prog*100):0;
+      document.getElementById('c8_porcCarg').textContent=pc+'%';
+      document.getElementById('c8_porcFact').textContent=pf+'%';
+      document.getElementById('c8_porcRuta').textContent=pr+'%';
+      document.getElementById('c8_porcPicking').textContent=pick+'%';
+      document.getElementById('c8BarraFill').style.width=pc+'%';
+      // Si UT PROGRAMADAS cambia, que se ponga solo lo del CD+Cochera (55) si quieres
+      // Si todo está OK (cargados+en ruta = programadas) poner verde
+      var estado=document.getElementById('c8Estado');
+      if(carg+ ruta <= prog) estado.textContent='✅ Todo OK - Cargados '+pc+'% | Facturadas '+pf+'% | En Ruta '+pr+'%';
+      else estado.textContent='⚠️ Revisa: Cargados + En Ruta superan Programadas';
+      // Guardar en Firebase V2
+      if(window.HC_LISTO && !window._bloquearGuardar && typeof firebase!=='undefined' && firebase.apps.length){
+        try{ firebase.database().ref('lima_sur/hc_v2/cuadro8').set({prog:prog,carg:carg,fact:fact,ruta:ruta,picking:pick,cierre:document.getElementById('c8_cierre').value,pendiente:document.getElementById('c8_pendiente').value}); }catch(e){}
+      }
+    }
+    window.calc8=calc8;
+    ['c8_prog','c8_carg','c8_fact','c8_ruta','c8_picking','c8_cierre','c8_pendiente'].forEach(function(id){
+      document.getElementById(id).addEventListener('input',calc8);
+      document.getElementById(id).addEventListener('change',calc8);
+    });
+    // Cargar de Firebase si ya existe
+    try{
+      if(typeof firebase!=='undefined' && firebase.apps.length){
+        firebase.database().ref('lima_sur/hc_v2/cuadro8').once('value').then(function(snap){
+          var d=snap.val(); if(!d) { calc8(); return; }
+          var set=function(id,v){ var e=document.getElementById(id); if(e && v!=null) e.value=v; };
+          set('c8_prog',d.prog); set('c8_carg',d.carg); set('c8_fact',d.fact); set('c8_ruta',d.ruta); set('c8_picking',d.picking); set('c8_cierre',d.cierre); set('c8_pendiente',d.pendiente);
+          calc8();
+        });
+      } else calc8();
+    }catch(e){ calc8(); }
+
+    // Que NO salga en modo captura
+    var btns=document.querySelectorAll('button');
+    btns.forEach(function(b){
+      if(b.textContent.indexOf('MODO CAPTURA')!==-1){
+        var orig=b.onclick;
+        b.onclick=function(){
+          var c8=document.getElementById('cuadro8Carga'); if(c8) c8.style.display='none';
+          if(orig) orig();
+        };
+      }
+    });
+  }
+  setTimeout(crearCuadro8,500);
+  setInterval(function(){ if(!document.getElementById('cuadro8Carga')) crearCuadro8(); },2000);
+})();
+</script>
 </body>
 </html>
