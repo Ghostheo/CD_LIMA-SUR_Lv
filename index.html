@@ -1036,5 +1036,123 @@ var firebaseConfig={apiKey:"AIzaSyCrSGr6hF8uQTl9PjDAwDaSQpYvH-ZU_wE",authDomain:
   setTimeout(alinear8,1500);
 })();
 </script>
+<script>
+// === FIX DEFINITIVO CUADRO 8: 4 COLUMNAS ALINEADAS + QUE SI GUARDE ===
+(function(){
+  // Borrar cuadro viejo que te reseteaba
+  document.querySelectorAll('#cuadro8Carga').forEach(function(e){ e.remove(); });
+  // Evitar que el parche viejo vuelva a poner 55/33
+  window.calc8 = null;
+
+  function crear8(){
+    var ventana=document.getElementById('ventanaHC');
+    if(!ventana || document.getElementById('cuadro8Carga')) return;
+    var footer=null;
+    ventana.querySelectorAll('div').forEach(function(d){
+      if(d.textContent.indexOf('Desarrollado por Luis Vallejo')!==-1) footer=d;
+    });
+    var div=document.createElement('div');
+    div.id='cuadro8Carga';
+    div.style.cssText='background:#fff !important;color:#000 !important;border:2px solid #1e3a5f;border-radius:8px;padding:12px;margin-top:12px;';
+    // 4 COLUMNAS: asi el cuadrito siempre queda en la misma columna
+    div.innerHTML=`
+      <div style="color:#000;font-weight:bold;font-size:14px;margin-bottom:8px;text-align:center;">8. ESTATUS DE CARGA - UNIDADES LIMA SUR</div>
+      <table style="width:100%;border-collapse:collapse;font-size:13px;color:#000;background:#fff;table-layout:fixed;">
+        <tr style="background:#e5e7eb;">
+          <td style="border:1px solid #999;padding:8px;font-weight:bold;width:32%;">Descripcion</td>
+          <td style="border:1px solid #999;padding:8px;text-align:center;font-weight:bold;width:28%;">Cantidad</td>
+          <td style="border:1px solid #999;padding:8px;text-align:center;font-weight:bold;width:15%;">De</td>
+          <td style="border:1px solid #999;padding:8px;text-align:center;font-weight:bold;width:25%;">% del Total</td>
+        </tr>
+        <tr><td style="border:1px solid #999;padding:8px;">UT Programadas</td><td style="border:1px solid #999;padding:8px;text-align:center;"><input id="c8_prog" type="number" style="width:70px;border:2px solid #000;padding:5px;text-align:center;font-weight:bold;color:#000;background:#fff;"></td><td style="border:1px solid #999;padding:8px;text-align:center;">-</td><td style="border:1px solid #999;padding:8px;text-align:center;">100%</td></tr>
+        <tr><td style="border:1px solid #999;padding:8px;">UT Cargados</td><td style="border:1px solid #999;padding:8px;text-align:center;"><input id="c8_carg" type="number" style="width:70px;border:2px solid #000;padding:5px;text-align:center;font-weight:bold;color:#000;background:#fff;"></td><td style="border:1px solid #999;padding:8px;text-align:center;">/ <span id="c8_t1">55</span></td><td style="border:1px solid #999;padding:8px;text-align:center;"><b id="c8_pCarg" style="color:#2563eb;">-</b></td></tr>
+        <tr><td style="border:1px solid #999;padding:8px;">UT Facturadas</td><td style="border:1px solid #999;padding:8px;text-align:center;"><input id="c8_fact" type="number" style="width:70px;border:2px solid #000;padding:5px;text-align:center;font-weight:bold;color:#000;background:#fff;"></td><td style="border:1px solid #999;padding:8px;text-align:center;">/ <span id="c8_t2">55</span></td><td style="border:1px solid #999;padding:8px;text-align:center;"><b id="c8_pFact" style="color:#16a34a;">-</b></td></tr>
+        <tr><td style="border:1px solid #999;padding:8px;">UT En Ruta</td><td style="border:1px solid #999;padding:8px;text-align:center;"><input id="c8_ruta" type="number" style="width:70px;border:2px solid #000;padding:5px;text-align:center;font-weight:bold;color:#000;background:#fff;"></td><td style="border:1px solid #999;padding:8px;text-align:center;">/ <span id="c8_t3">55</span></td><td style="border:1px solid #999;padding:8px;text-align:center;"><b id="c8_pRuta" style="color:#dc2626;">-</b></td></tr>
+        <tr><td style="border:1px solid #999;padding:8px;">Picking</td><td style="border:1px solid #999;padding:8px;text-align:center;"><input id="c8_picking" type="number" style="width:70px;border:2px solid #000;padding:5px;text-align:center;font-weight:bold;color:#000;background:#fff;"></td><td style="border:1px solid #999;padding:8px;text-align:center;">%</td><td style="border:1px solid #999;padding:8px;text-align:center;"><b id="c8_pPick" style="color:#ea580c;">-</b></td></tr>
+        <tr><td style="border:1px solid #999;padding:8px;">Cierre</td><td style="border:1px solid #999;padding:8px;text-align:center;"><input id="c8_cierre" type="time" style="width:90px;border:2px solid #000;padding:5px;font-weight:bold;color:#000;background:#fff;"></td><td style="border:1px solid #999;padding:8px;text-align:center;">AM</td><td style="border:1px solid #999;padding:8px;text-align:center;" id="c8_cierreTxt">08:00 AM</td></tr>
+        <tr><td style="border:1px solid #999;padding:8px;">Pendiente por llegar F1E al CD</td><td colspan="3" style="border:1px solid #999;padding:8px;"><input id="c8_pendiente" type="text" style="width:100%;border:1px solid #999;padding:5px;color:#000;background:#fff;"></td></tr>
+        <tr style="background:#1e3a5f;"><td style="padding:8px;font-weight:bold;color:#fff;">Total Cargados + En Ruta</td><td style="padding:8px;text-align:center;font-weight:bold;color:#fff;"><span id="c8_total">-</span></td><td style="padding:8px;text-align:center;color:#fff;">UT</td><td style="padding:8px;text-align:center;font-weight:bold;color:#fff;"><span id="c8_totalPorc">-</span></td></tr>
+      </table>
+      <div style="margin-top:8px;background:#e5e7eb;height:12px;border-radius:99px;overflow:hidden;"><div id="c8Fill" style="background:#16a34a;height:100%;width:0%;"></div></div>
+      <div id="c8Estado" style="font-size:12px;color:#16a34a;margin-top:4px;text-align:center;">Cargando...</div>
+    `;
+    if(footer && footer.parentElement) footer.parentElement.insertBefore(div, footer);
+    else ventana.appendChild(div);
+
+    function guardar(){
+      if(typeof firebase!=='undefined' && firebase.apps.length){
+        try{
+          firebase.database().ref('lima_sur/hc_v2/cuadro8').set({
+            prog:document.getElementById('c8_prog').value,
+            carg:document.getElementById('c8_carg').value,
+            fact:document.getElementById('c8_fact').value,
+            ruta:document.getElementById('c8_ruta').value,
+            picking:document.getElementById('c8_picking').value,
+            cierre:document.getElementById('c8_cierre').value,
+            pendiente:document.getElementById('c8_pendiente').value
+          });
+        }catch(e){}
+      }
+    }
+    function calc8(){
+      var prog=parseInt(document.getElementById('c8_prog').value); if(!prog) prog=55;
+      var carg=parseInt(document.getElementById('c8_carg').value); if(isNaN(carg)) carg=0;
+      var fact=parseInt(document.getElementById('c8_fact').value); if(isNaN(fact)) fact=0;
+      var ruta=parseInt(document.getElementById('c8_ruta').value); if(isNaN(ruta)) ruta=0;
+      var pick=parseInt(document.getElementById('c8_picking').value); if(isNaN(pick)) pick=0;
+      document.getElementById('c8_t1').textContent=prog;
+      document.getElementById('c8_t2').textContent=prog;
+      document.getElementById('c8_t3').textContent=prog;
+      var pc=Math.round(carg/prog*100), pf=Math.round(fact/prog*100), pr=Math.round(ruta/prog*100);
+      document.getElementById('c8_pCarg').textContent=pc+'%';
+      document.getElementById('c8_pFact').textContent=pf+'%';
+      document.getElementById('c8_pRuta').textContent=pr+'%';
+      document.getElementById('c8_pPick').textContent=pick+'%';
+      document.getElementById('c8_total').textContent=(carg+ruta)+' UT';
+      document.getElementById('c8_totalPorc').textContent=pc+'%';
+      document.getElementById('c8Fill').style.width=pc+'%';
+      document.getElementById('c8_cierreTxt').textContent=document.getElementById('c8_cierre').value+' AM';
+      document.getElementById('c8Estado').textContent='Todo OK - Cargados '+pc+'% | Facturadas '+pf+'% | En Ruta '+pr+'%';
+    }
+    window.calc8=calc8;
+    ['c8_prog','c8_carg','c8_fact','c8_ruta','c8_picking','c8_cierre','c8_pendiente'].forEach(function(id){
+      var el=document.getElementById(id);
+      el.addEventListener('input',function(){ calc8(); guardar(); });
+      el.addEventListener('change',function(){ calc8(); guardar(); });
+    });
+    // CARGAR DE FIREBASE - SOLO SI HAY DATOS GUARDADOS, SI NO PONER LOS POR DEFECTO UNA SOLA VEZ
+    function ponerDefault(){
+      document.getElementById('c8_prog').value=55;
+      document.getElementById('c8_carg').value=33;
+      document.getElementById('c8_fact').value=55;
+      document.getElementById('c8_ruta').value=0;
+      document.getElementById('c8_picking').value=85;
+      document.getElementById('c8_cierre').value='08:00';
+      document.getElementById('c8_pendiente').value='Pendiente por llegar F1E al CD';
+      calc8(); guardar();
+    }
+    try{
+      if(typeof firebase!=='undefined' && firebase.apps.length){
+        firebase.database().ref('lima_sur/hc_v2/cuadro8').once('value').then(function(snap){
+          var d=snap.val();
+          if(d && d.prog!=null && d.prog!==''){
+            document.getElementById('c8_prog').value=d.prog;
+            document.getElementById('c8_carg').value=d.carg;
+            document.getElementById('c8_fact').value=d.fact;
+            document.getElementById('c8_ruta').value=d.ruta;
+            document.getElementById('c8_picking').value=d.picking;
+            document.getElementById('c8_cierre').value=d.cierre||'08:00';
+            document.getElementById('c8_pendiente').value=d.pendiente||'';
+            calc8();
+          } else {
+            ponerDefault();
+          }
+        });
+      } else ponerDefault();
+    }catch(e){ ponerDefault(); }
+  }
+  setTimeout(crear8,300);
+})();
+</script>
 </body>
 </html>
