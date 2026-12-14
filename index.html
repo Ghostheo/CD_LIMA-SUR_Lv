@@ -808,5 +808,54 @@ var firebaseConfig={apiKey:"AIzaSyCrSGr6hF8uQTl9PjDAwDaSQpYvH-ZU_wE",authDomain:
   });
 })();
 </script>
+<script>
+// === FIX MODO CAPTURA: QUE NO TAPE NADA, SOLO OCULTE EL 6 ===
+(function(){
+  // 1. Quitar cualquier capa gris que haya quedado
+  document.querySelectorAll('[style*="rgba(0,0,0"], [style*="background: rgba"]').forEach(function(el){
+    if(el.id!=='btnSalirCaptura') el.style.display='none';
+  });
+  // 2. Arreglar el botón de Modo Captura para que solo oculte el 6, no todo
+  var btns=document.querySelectorAll('button');
+  btns.forEach(function(b){
+    if(b.textContent.indexOf('MODO CAPTURA')!==-1 && b.id!=='btnSalirCaptura'){
+      b.onclick=function(){
+        // SOLO ocultar el cuadro 6, buscando el título exacto
+        var titulos=document.querySelectorAll('#ventanaHC *');
+        titulos.forEach(function(el){
+          if(el.textContent.trim()==='6. RESUMEN PARA WHATSAPP' || el.textContent.trim().startsWith('6. RESUMEN PARA WHATSAPP')){
+            // Subir solo 2 niveles, no todo el modal
+            var box=el.parentElement;
+            if(box) box.style.display='none';
+            if(el.parentElement && el.parentElement.parentElement) el.parentElement.parentElement.style.display='none';
+          }
+        });
+        // Ocultar botones DENTRO del HC, no toda la página
+        document.querySelectorAll('#ventanaHC button').forEach(function(bb){
+          if(bb.textContent.indexOf('MODO CAPTURA')===-1 && bb.textContent.indexOf('COMPARTIR')===-1){
+            bb.style.display='none';
+          }
+        });
+        // NO poner capa gris, NO ocultar el modal
+        var modal=document.getElementById('ventanaHC');
+        if(modal){ modal.style.display='block'; modal.style.opacity='1'; modal.style.background='transparent'; }
+        // Asegurar que el HC siga visible
+        document.body.style.overflow='auto';
+
+        var salir=document.getElementById('btnSalirCaptura');
+        if(!salir){
+          salir=document.createElement('button');
+          salir.id='btnSalirCaptura';
+          salir.textContent='❌ SALIR DE MODO CAPTURA';
+          salir.style.cssText='position:fixed;top:10px;right:10px;z-index:9999;background:#dc2626;color:#fff;padding:10px;border-radius:8px;font-weight:bold;';
+          salir.onclick=function(){ location.reload(); };
+          document.body.appendChild(salir);
+        }
+        alert('📸 Listo. Ahora sí sale todo: 1,2,3,4,5,7 y el azul de abajo. Solo el 6 no sale. Toma tu captura.');
+      };
+    }
+  });
+})();
+</script>
 </body>
 </html>
