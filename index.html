@@ -857,5 +857,42 @@ var firebaseConfig={apiKey:"AIzaSyCrSGr6hF8uQTl9PjDAwDaSQpYvH-ZU_wE",authDomain:
   });
 })();
 </script>
+<script>
+// === FIX: EN MODO CAPTURA NO SALE NINGÚN BOTÓN ===
+(function(){
+  var btns=document.querySelectorAll('button');
+  btns.forEach(function(b){
+    if(b.textContent.indexOf('MODO CAPTURA')!==-1 && b.id!=='btnSalirCaptura'){
+      b.onclick=function(){
+        // 1. Ocultar el 6
+        document.querySelectorAll('#ventanaHC *').forEach(function(el){
+          if(el.textContent.trim().startsWith('6. RESUMEN')){
+            var box=el.closest('div.bg-white'); if(box) box.style.display='none';
+          }
+        });
+        // 2. Ocultar TODOS los botones dentro del HC, incluido el verde de WhatsApp y el mismo de Modo Captura
+        document.querySelectorAll('#ventanaHC button').forEach(function(bb){ bb.style.display='none'; });
+        // 3. Ocultar ADMIN DASHBOARD, pestañas y BORRAR TODO
+        document.querySelectorAll('*').forEach(function(el){
+          if(el.textContent.trim()==='ADMIN DASHBOARD' || el.textContent.trim()==='BORRAR TODO DATA') el.style.display='none';
+        });
+        // 4. Ocultar el texto de arriba "Sincronizado Firebase..."
+        // 5. El botón SALIR también se oculta a los 1.5 seg para que no salga en tu captura
+        var salir=document.getElementById('btnSalirCaptura');
+        if(!salir){
+          salir=document.createElement('button');
+          salir.id='btnSalirCaptura';
+          salir.textContent='❌ SALIR DE MODO CAPTURA - se oculta en 1.5s';
+          salir.style.cssText='position:fixed;top:10px;right:10px;z-index:9999;background:#dc2626;color:#fff;padding:10px;border-radius:8px;font-weight:bold;';
+          salir.onclick=function(){ location.reload(); };
+          document.body.appendChild(salir);
+        } else { salir.style.display='block'; }
+        setTimeout(function(){ if(salir) salir.style.display='none'; },1500);
+        alert('📸 Modo captura listo. Ya NO sale ningún botón verde. Toma tu captura ahora. Para salir, solo actualiza la página.');
+      };
+    }
+  });
+})();
+</script>
 </body>
 </html>
