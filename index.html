@@ -6,6 +6,8 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>body{font-family:Inter,sans-serif;background:#f1f5f9}.th-yellow{background:#facc15;color:#000;font-size:10px;padding:8px 4px;white-space:nowrap;border:1px solid #000;font-weight:bold}.th-black{background:#000;color:#fff;font-size:10px;padding:6px;border:1px solid #000;text-align:center}.td{font-size:11px;padding:6px;border:1px solid #000;white-space:nowrap;background:#fff}button{cursor:pointer}input{outline:none}</style>
 </head>
 <body class="p-3">
@@ -24,11 +26,9 @@
 <div id="ventanaData" class="border-2 border-black bg-white"><div class="bg-black text-white text-center font-bold py-1 text-[11px]">1. DATA MADRE</div><div class="overflow-auto max-h-[500px]"><table class="w-full text-[10px]"><thead><tr><th class="th-black">FECHA</th><th class="th-black">TRANSPORTE</th><th class="th-black">PLACA</th><th class="th-black">TRACTO</th><th class="th-black">CARRETA</th><th class="th-black">TIPO</th><th class="th-black">PALLETS</th><th class="th-black">GARITA</th><th class="th-black">INICIO</th><th class="th-black">SALIDA</th><th class="th-black">TAT</th></tr></thead><tbody id="tbodyData"><tr><td colspan="11" class="text-center text-gray-400 p-3">Guarda un día para ver DATA aquí</td></tr></tbody></table></div></div>
 <div id="ventanaTatDiario" style="display:none;" class="border-2 border-black bg-white"><div class="flex justify-between bg-[#8ea9db] border border-black p-2"><div class="font-bold text-[12px] text-center w-full">2. TAT DIARIO - <span id="fechaHoy"></span></div><div class="bg-yellow-200 border border-black text-[10px] px-2 py-1 font-bold">META 01:10:00</div></div><div class="p-3 text-[12px]">Se calcula al guardar el día.</div><div class="border-2 border-black p-2 bg-white"><canvas id="chartTatDiario"></canvas><div id="promDiario" class="mt-2 text-[11px] font-bold bg-yellow-100 p-2 rounded border border-black"></div></div></div>
 <div id="ventanaPromCiclo" style="display:none;" class="border-2 border-black bg-white"><div class="bg-[#0a3a8a] text-white text-center font-bold py-2 text-[12px] border border-black">3. PROM TAT CICLO</div><div class="grid md:grid-cols-3 gap-4 p-2"><div class="md:col-span-1 overflow-auto max-h-[400px] border-2 border-black"><table class="w-full text-[10px]"><thead><tr><th class="p-1 border border-black bg-gray-100">FECHA</th><th class="p-1 border border-black bg-gray-100">Prom. INGRESO</th><th class="p-1 border border-black bg-gray-100">Prom. INICIO</th><th class="p-1 border border-black bg-gray-100">Prom. SALIDA</th><th class="p-1 border border-black bg-gray-100">Prom. TAT</th></tr></thead><tbody id="tbodyPromSemanal"></tbody></table></div><div class="md:col-span-2 border-2 border-black p-2 bg-white"><canvas id="chartPromSemanal"></canvas></div></div></div>
-
-<!-- HC - CADA INPUT CON oninput="calcHC()" DIRECTO -->
 <div id="ventanaHC" style="display:none;" class="border-2 border-black bg-[#eef2f5] p-3">
 <div class="bg-[#1a3a5c] text-white text-center font-black py-3 text-[20px] rounded-lg border border-black">REPORTE DE OPERACIONES LAVORO - DEPRODECA T3</div>
-<div class="text-center text-[12px] py-2">Operación Logística • Resumen de Turno • Fecha: <b id="hcFecha">14/12/2026</b> • Hora: <b id="hcHora">02:37:00 a.m.</b> • <span class="text-green-700 font-bold">● Sincronizado</span></div>
+<div class="text-center text-[12px] py-2">Operación Logística • Resumen de Turno • Fecha: <b id="hcFecha">14/12/2026</b> • Hora: <b id="hcHora">03:00:00 a.m.</b> • <span class="text-green-700 font-bold">● Sincronizado Firebase</span> • <span id="hcEstado" class="text-[11px] text-green-700"></span></div>
 <div class="grid grid-cols-4 gap-2 mb-3">
 <div class="text-center bg-[#eafaf1] border-2 border-green-500 rounded-lg p-3"><div class="text-[11px]">% Cumplimiento:</div><div id="hcCumplimientoTotal" class="text-[28px] font-black text-green-600">107%</div><div class="text-[10px] text-gray-500">Meta: 100%</div></div>
 <div class="text-center bg-white rounded-lg p-3 border"><div class="text-[11px]">Tasa Asistencia:</div><div id="hcAsistencia" class="text-[28px] font-black text-[#1a3a5c]">100%</div></div>
@@ -49,7 +49,6 @@
 <tr class="bg-[#1a3a5c] text-white font-bold"><td class="p-2 border">Total</td><td class="p-2 border text-center" id="hcTotalPlan">28</td><td class="p-2 border text-center" id="hcTotalReal">30</td><td class="p-2 border text-center" id="hcTotalDif">+2</td><td class="p-2 border text-center" id="hcTotalPct">107%</td></tr>
 </tbody></table>
 <div style="margin-top:12px; background:white; border-radius:8px; padding:8px; border:1px solid #000;"><div style="text-align:center; font-size:11px; font-weight:bold;">📊 COMPARATIVO PLANIFICADO vs REAL</div><div style="text-align:center; font-size:11px;"><span style="display:inline-block; width:10px; height:10px; background:#1a3a5c;"></span> Planificado &nbsp; <span style="display:inline-block; width:10px; height:10px; background:#1a8a9a;"></span> Real (A)</div><canvas id="hcChart" height="150"></canvas></div>
-<p class="text-[10px] text-gray-500 mt-2">* Edita Planificado y Real. Se recalcula solo al escribir.</p>
 <button type="button" onclick="calcHC()" class="mt-2 bg-[#1a3a5c] text-white px-3 py-2 rounded text-[11px] font-bold w-full">🔄 RECALCULAR AHORA</button>
 </div>
 <div class="flex flex-col gap-3">
@@ -59,13 +58,18 @@
 </div>
 </div>
 <div class="grid md:grid-cols-2 gap-3 mt-3"><div class="bg-white rounded-lg p-3 border-2 border-black"><b class="text-[13px]">5. OBSERVACIONES / INCIDENCIAS</b><textarea id="hcObs" class="w-full border-2 border-black mt-2 p-2 text-[12px]" rows="3">Sin incidencias. Operación completada sin novedades.</textarea></div><div class="bg-white rounded-lg p-3 border-2 border-black"><b class="text-[13px]">6. RESUMEN PARA WHATSAPP</b><div id="hcResumen" class="text-[12px] bg-gray-100 p-2 mt-2 border">📋 REPORTE DEPRODECA T3 - 14/12/2026 ✅ Cumplimiento: 107% (30/28) 📦 Toneladas: 159,651 t 🚛 Transportes: 55 UT</div><button type="button" onclick="navigator.clipboard.writeText(document.getElementById('hcResumen').innerText).then(()=>alert('Copiado ✅'))" class="mt-2 bg-[#1a3a5c] text-white px-3 py-2 rounded text-[11px] font-bold w-full">📋 COPIAR RESUMEN</button></div></div>
-<div class="bg-[#1a3a5c] text-white text-center py-3 rounded-lg mt-3 text-[12px]">Estado de Operación: <b>COMPLETADO</b> • Reporte generado para envío instantáneo • <span id="hcFooterFecha">14/12/2026 02:37:00 a.m.</span></div>
+<div class="bg-[#1a3a5c] text-white text-center py-3 rounded-lg mt-3 text-[12px]">Estado de Operación: <b>COMPLETADO</b> • Reporte generado para envío instantáneo • <span id="hcFooterFecha">14/12/2026 03:00:00 a.m.</span></div>
 </div>
 </div></div>
 <div id="modalPass" style="display:none;" class="fixed inset-0 z-[60] items-center justify-center"><div style="position:absolute;inset:0;background:rgba(0,0,0,.6)" onclick="document.getElementById('modalPass').style.display='none'"></div><div class="bg-white p-6 rounded-xl w-80 border-2 border-black relative"><h3 class="font-bold mb-2">🔒 Acceso Administrador</h3><input type="password" id="inputPass" placeholder="Contraseña" class="border border-black w-full p-2 rounded mb-3"><button type="button" onclick="if(document.getElementById('inputPass').value==='Lavoro2026'){document.getElementById('modalPass').style.display='none';document.getElementById('modalAdmin').style.display='block';}else{alert('Clave incorrecta')}" class="bg-blue-700 text-white w-full py-2 rounded font-bold border border-black">Entrar</button><button type="button" onclick="document.getElementById('modalPass').style.display='none'" class="w-full mt-2 text-[11px]">Cancelar</button></div></div>
 <script>
-// === calcHC GLOBAL Y A PRUEBA DE FALLOS - SE DEFINE PRIMERO ===
+// ===== CONFIG FIREBASE - TU PROYECTO limasurlv-63727 =====
+var firebaseConfig={apiKey:"AIzaSyCrSGr6hF8uQTl9PjDAwDaSQpYvH-ZU_wE",authDomain:"limasurlv-63727.firebaseapp.com",databaseURL:"https://limasurlv-63727-default-rtdb.firebaseio.com",projectId:"limasurlv-63727",storageBucket:"limasurlv-63727.firebasestorage.app",messagingSenderId:"312532672696",appId:"1:312532672696:web:a1d8ec0fefad9354e0d44d"};
 var hcChartObj=null;
+var refHC=null;
+var hcCargando=false;
+var hcTimer=null;
+// ===== CALCULO HC - SOLO SUMA, SIN DEPENDENCIAS =====
 window.calcHC=function(){
   try{
     var tp=0, tr=0;
@@ -103,7 +107,6 @@ window.calcHC=function(){
     if(el('hcUT2Ton')) el('hcUT2Ton').textContent=u2>0?Math.round(t2/u2).toLocaleString('es-PE'):'0';
     if(el('hcTonPorUT')) el('hcTonPorUT').textContent=totUT>0?Math.round(tot/totUT).toLocaleString('es-PE'):'0';
     if(el('hcResumen')) el('hcResumen').textContent='📋 REPORTE DEPRODECA T3 - '+new Date().toLocaleDateString('es-PE')+' ✅ Cumplimiento: '+pct+'% ('+tr+'/'+tp+') 📦 Toneladas: '+tot.toLocaleString('es-PE')+' t 🚛 Transportes: '+totUT+' UT';
-    // Grafico - solo si Chart existe, si falla no rompe el calculo
     try{
       var plan=[]; var real=[];
       document.querySelectorAll('.hc-plan').forEach(function(e){plan.push(parseInt(e.value)||0);});
@@ -116,9 +119,44 @@ window.calcHC=function(){
     }catch(e){}
   }catch(e){ console.log(e); }
 };
-// Respaldo: recalcular cada 1 seg aunque no se dispare el evento
+// Recalculo cada 1 seg como respaldo
 setInterval(function(){ try{ calcHC(); }catch(e){} },1000);
 try{ calcHC(); }catch(e){}
+// ===== FIREBASE SYNC - APARTE, NO ROMPE EL CALCULO =====
+try{
+  if(typeof firebase!=='undefined'){
+    if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    refHC=firebase.database().ref('lima_sur/hc');
+    function leerHC(){
+      var plan=[], real=[];
+      document.querySelectorAll('.hc-plan').forEach(function(e){ plan.push(parseInt(e.value)||0); });
+      document.querySelectorAll('.hc-real').forEach(function(e){ real.push(parseInt(e.value)||0); });
+      var g=function(id){ var e=document.getElementById(id); return e?e.value:''; };
+      return {planificado:plan, real:real, t1:g('hcT1'), t2:g('hcT2'), ut1:g('hcUT1'), ut2:g('hcUT2'), h1:g('hcHora1'), h2:g('hcHora2'), h3:g('hcHora3'), obs:g('hcObs'), fecha:new Date().toLocaleDateString('es-PE')};
+    }
+    function guardarFB(){
+      if(hcCargando || !refHC) return;
+      clearTimeout(hcTimer);
+      hcTimer=setTimeout(function(){
+        refHC.set(leerHC()).then(function(){ var e=document.getElementById('hcEstado'); if(e) e.textContent='✅ Sincronizado - se ve en todos los dispositivos'; }).catch(function(e){console.log(e);});
+      },800);
+    }
+    document.addEventListener('input',function(e){ if(e.target.closest && e.target.closest('#ventanaHC')) guardarFB(); });
+    document.addEventListener('change',function(e){ if(e.target.closest && e.target.closest('#ventanaHC')) guardarFB(); });
+    refHC.on('value',function(snap){
+      var d=snap.val(); if(!d) return;
+      hcCargando=true;
+      try{
+        if(d.planificado){ var pl=document.querySelectorAll('.hc-plan'); d.planificado.forEach(function(v,i){ if(pl[i]) pl[i].value=v; }); }
+        if(d.real){ var re=document.querySelectorAll('.hc-real'); d.real.forEach(function(v,i){ if(re[i]) re[i].value=v; }); }
+        var set=function(id,val){ var e=document.getElementById(id); if(e && val!=null && val!=='') e.value=val; };
+        set('hcT1',d.t1); set('hcT2',d.t2); set('hcUT1',d.ut1); set('hcUT2',d.ut2); set('hcHora1',d.h1); set('hcHora2',d.h2); set('hcHora3',d.h3); set('hcObs',d.obs);
+        calcHC();
+      }catch(e){ console.log(e); }
+      setTimeout(function(){ hcCargando=false; },500);
+    });
+  }
+}catch(e){ console.log('Firebase:',e); }
 </script>
 <script>
 try{
@@ -151,140 +189,6 @@ var ws=XLSX.utils.aoa_to_sheet(data); var wb=XLSX.utils.book_new(); XLSX.utils.b
 }catch(e){alert(e.message);}};
 try{ document.getElementById('buscador').addEventListener('input',function(e){var q=e.target.value.toLowerCase(); document.querySelectorAll('#tbodyPrincipal tr').forEach(function(tr){tr.style.display=tr.innerText.toLowerCase().includes(q)?'':'none';});}); }catch(e){}
 }catch(e){ console.log(e); }
-</script>
-<script>
-// === FIX SUMAS HC - SIN CHART, SOLO CALCULO ===
-(function(){
-window.calcHC=function(){
-  try{
-    var planes=document.querySelectorAll('.hc-plan');
-    var reales=document.querySelectorAll('.hc-real');
-    var tp=0, tr=0;
-    for(var i=0;i<planes.length;i++){
-      var pv=parseInt(planes[i].value)||0;
-      var av=parseInt(reales[i].value)||0;
-      tp+=pv; tr+=av;
-      var fila=planes[i].closest('tr');
-      if(fila){
-        var dif=fila.querySelector('.hc-dif');
-        var pct=fila.querySelector('.hc-pct');
-        if(dif) dif.textContent=(av-pv)>0?'+'+(av-pv):(av-pv);
-        if(pct) pct.textContent=pv>0?Math.round(av/pv*100)+'%':'0%';
-      }
-    }
-    var g=function(id){return document.getElementById(id);};
-    if(g('hcTotalPlan')) g('hcTotalPlan').textContent=tp;
-    if(g('hcTotalReal')) g('hcTotalReal').textContent=tr;
-    var difT=tr-tp;
-    if(g('hcTotalDif')) g('hcTotalDif').textContent=difT>0?'+'+difT:difT;
-    var pctT=tp>0?Math.round(tr/tp*100):0;
-    if(g('hcTotalPct')) g('hcTotalPct').textContent=pctT+'%';
-    if(g('hcCumplimientoTotal')) g('hcCumplimientoTotal').textContent=pctT+'%';
-    var faltas=tp>tr?tp-tr:0;
-    var tasaF=tp>0?Math.round(faltas/tp*100):0;
-    if(g('hcFaltas')) g('hcFaltas').textContent=tasaF+'%';
-    if(g('hcAsistencia')) g('hcAsistencia').textContent=(100-tasaF)+'%';
-    // Toneladas
-    var t1=parseFloat(g('hcT1').value)||0;
-    var t2=parseFloat(g('hcT2').value)||0;
-    var tot=t1+t2;
-    if(g('hcTotalTon')) g('hcTotalTon').textContent=tot.toLocaleString('es-PE');
-    if(g('hcTotalTon2')) g('hcTotalTon2').textContent=tot.toLocaleString('es-PE')+' t';
-    if(g('hcT1Pct')) g('hcT1Pct').textContent=tot>0?Math.round(t1/tot*100)+'%':'0%';
-    if(g('hcT2Pct')) g('hcT2Pct').textContent=tot>0?Math.round(t2/tot*100)+'%':'0%';
-    var prod=tr>0?Math.round(tot/tr):0;
-    if(g('hcProd')) g('hcProd').textContent=prod.toLocaleString('es-PE')+' t/pers';
-    // Transportes
-    var u1=parseInt(g('hcUT1').value)||0;
-    var u2=parseInt(g('hcUT2').value)||0;
-    var totUT=u1+u2;
-    if(g('hcTotalUT')) g('hcTotalUT').textContent=totUT+' UT';
-    if(g('hcUT1Ton')) g('hcUT1Ton').textContent=u1>0?Math.round(t1/u1).toLocaleString('es-PE'):'0';
-    if(g('hcUT2Ton')) g('hcUT2Ton').textContent=u2>0?Math.round(t2/u2).toLocaleString('es-PE'):'0';
-    if(g('hcTonPorUT')) g('hcTonPorUT').textContent=totUT>0?Math.round(tot/totUT).toLocaleString('es-PE'):'0';
-    if(g('hcResumen')) g('hcResumen').textContent='📋 REPORTE DEPRODECA T3 - '+new Date().toLocaleDateString('es-PE')+' ✅ Cumplimiento: '+pctT+'% ('+tr+'/'+tp+') 📦 Toneladas: '+tot.toLocaleString('es-PE')+' t 🚛 Transportes: '+totUT+' UT';
-  }catch(e){ console.log(e); }
-};
-function enganchar(){
-  var inputs=document.querySelectorAll('.hc-plan,.hc-real,#hcT1,#hcT2,#hcUT1,#hcUT2');
-  inputs.forEach(function(inp){
-    inp.oninput=window.calcHC;
-    inp.onchange=window.calcHC;
-  });
-}
-enganchar();
-window.calcHC();
-// Recalcula cada 800ms aunque no se dispare el evento
-setInterval(function(){ window.calcHC(); },800);
-})();
-</script>
-<!-- ===== FIREBASE SYNC HC - PEGAR ANTES DE </body> ===== -->
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script>
-// === 1. PEGA AQUI TU CONFIG REAL DE FIREBASE ===
-var firebaseConfig={apiKey:"TU_API_KEY",authDomain:"TU_PROYECTO.firebaseapp.com",databaseURL:"https://TU_PROYECTO-default-rtdb.firebaseio.com",projectId:"TU_PROYECTO",storageBucket:"TU_PROYECTO.appspot.com",messagingSenderId:"TU_ID",appId:"TU_APP_ID"};
-// ===================================================
-(function(){
-  try{
-    if(typeof firebase==='undefined'){ console.log('Firebase no cargó'); return; }
-    if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-    var db=firebase.database();
-    var refHC=db.ref('lima_sur/hc');
-    var cargando=false;
-    var timer=null;
-
-    function leerHC(){
-      var plan=[], real=[];
-      document.querySelectorAll('.hc-plan').forEach(function(e){ plan.push(parseInt(e.value)||0); });
-      document.querySelectorAll('.hc-real').forEach(function(e){ real.push(parseInt(e.value)||0); });
-      var g=function(id){ var el=document.getElementById(id); return el?el.value:''; };
-      return {planificado:plan, real:real, t1:g('hcT1'), t2:g('hcT2'), ut1:g('hcUT1'), ut2:g('hcUT2'), h1:g('hcHora1'), h2:g('hcHora2'), h3:g('hcHora3'), obs:g('hcObs'), fecha:new Date().toLocaleDateString('es-PE'), hora:new Date().toLocaleTimeString('es-PE')};
-    }
-
-    function guardarEnFirebase(){
-      if(cargando) return;
-      clearTimeout(timer);
-      timer=setTimeout(function(){
-        refHC.set(leerHC()).then(function(){
-          var e=document.getElementById('hcEstado'); if(e) e.textContent='✅ Sincronizado - se ve en todos los dispositivos';
-        }).catch(function(err){ console.log(err); });
-      },800);
-    }
-
-    // Guardar cuando escribes o cambias algo en HC
-    document.addEventListener('input',function(e){
-      if(e.target.closest && e.target.closest('#ventanaHC')) guardarEnFirebase();
-    });
-    document.addEventListener('change',function(e){
-      if(e.target.closest && e.target.closest('#ventanaHC')) guardarEnFirebase();
-    });
-
-    // Escuchar cambios de otros dispositivos
-    refHC.on('value',function(snap){
-      var d=snap.val(); if(!d) return;
-      cargando=true;
-      try{
-        if(d.planificado){
-          var planes=document.querySelectorAll('.hc-plan');
-          d.planificado.forEach(function(v,i){ if(planes[i]) planes[i].value=v; });
-        }
-        if(d.real){
-          var reales=document.querySelectorAll('.hc-real');
-          d.real.forEach(function(v,i){ if(reales[i]) reales[i].value=v; });
-        }
-        var set=function(id,val){ var el=document.getElementById(id); if(el && val!=null && val!=='') el.value=val; };
-        set('hcT1',d.t1); set('hcT2',d.t2); set('hcUT1',d.ut1); set('hcUT2',d.ut2);
-        set('hcHora1',d.h1); set('hcHora2',d.h2); set('hcHora3',d.h3); set('hcObs',d.obs);
-        // Recalcular con tu función que ya suma bien
-        if(window.calcHC) window.calcHC();
-      }catch(e){ console.log(e); }
-      setTimeout(function(){ cargando=false; },500);
-    });
-
-    console.log('Firebase HC sincronizado');
-  }catch(e){ console.log('Error Firebase:',e); }
-})();
 </script>
 </body>
 </html>
