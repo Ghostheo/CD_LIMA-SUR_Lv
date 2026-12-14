@@ -927,5 +927,54 @@ var firebaseConfig={apiKey:"AIzaSyCrSGr6hF8uQTl9PjDAwDaSQpYvH-ZU_wE",authDomain:
   }catch(e){calc();}
 })();
 </script>
+<script>
+/* SINCRONIZAR 8 AL 100% - GUARDAR EN CADA TECLA + EN EL BOTON GUARDAR TODO */
+(function(){
+  var ref=null;
+  try{ if(typeof firebase!=='undefined'&&firebase.apps.length) ref=firebase.database().ref('lima_sur/hc_v2/cuadro8'); }catch(e){}
+  if(!ref) return;
+  var timer=null;
+  function guardarAhora(){
+    clearTimeout(timer);
+    timer=setTimeout(function(){
+      ref.set({
+        prog:document.getElementById('c8_prog').value,
+        carg:document.getElementById('c8_carg').value,
+        fact:document.getElementById('c8_fact').value,
+        ruta:document.getElementById('c8_ruta').value,
+        picking:document.getElementById('c8_picking').value,
+        cierre:document.getElementById('c8_cierre').value,
+        pendiente:document.getElementById('c8_pendiente').value
+      });
+    },400);
+  }
+  // 1. Guardar en cada tecla, no solo al salir
+  ['c8_prog','c8_carg','c8_fact','c8_ruta','c8_picking','c8_cierre','c8_pendiente'].forEach(function(id){
+    var el=document.getElementById(id); if(!el) return;
+    el.addEventListener('input',function(){ if(window.calc8) window.calc8(); guardarAhora(); });
+  });
+  // 2. Cuando le das a GUARDAR Y SINCRONIZAR TODO AHORA, que tambien guarde el 8 al instante, sin esperar
+  document.querySelectorAll('button').forEach(function(b){
+    if(b.textContent.indexOf('GUARDAR Y SINCRONIZAR')!==-1 && !b.dataset.c8sync){
+      b.dataset.c8sync='1';
+      b.addEventListener('click',function(){
+        try{
+          ref.set({
+            prog:document.getElementById('c8_prog').value,
+            carg:document.getElementById('c8_carg').value,
+            fact:document.getElementById('c8_fact').value,
+            ruta:document.getElementById('c8_ruta').value,
+            picking:document.getElementById('c8_picking').value,
+            cierre:document.getElementById('c8_cierre').value,
+            pendiente:document.getElementById('c8_pendiente').value
+          });
+        }catch(e){}
+      });
+    }
+  });
+  // 3. Al cargar la pagina, NO poner 55/40 por defecto antes de leer Firebase. Esperar a Firebase.
+  // Si Firebase ya tiene tu numero, ese es el que queda.
+})();
+</script>
 </body>
 </html>
