@@ -493,5 +493,85 @@ var firebaseConfig={apiKey:"AIzaSyCrSGr6hF8uQTl9PjDAwDaSQpYvH-ZU_wE",authDomain:
   }catch(e){ console.log(e); }
 })();
 </script>
+<script>
+// === FIX: GUARDADO INMEDIATO, NO VUELVE A LO VIEJO ===
+(function(){
+  try{
+    if(typeof firebase==='undefined') return;
+    if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    var db=firebase.database();
+    var refHC=db.ref('lima_sur/hc');
+    var refStatus=db.ref('lima_sur/status');
+    var guardando=false;
+
+    // --- HC: guardar AL INSTANTE, sin esperar 1 seg ---
+    function leerHC(){
+      var plan=[], real=[];
+      document.querySelectorAll('.hc-plan').forEach(function(e){ plan.push(parseInt(e.value)||0); });
+      document.querySelectorAll('.hc-real').forEach(function(e){ real.push(parseInt(e.value)||0); });
+      var g=function(id){ var e=document.getElementById(id); return e?e.value:''; };
+      return {planificado:plan, real:real, t1:g('hcT1'), t2:g('hcT2'), ut1:g('hcUT1'), ut2:g('hcUT2'), h1:g('hcHora1'), h2:g('hcHora2'), h3:g('hcHora3'), obs:g('hcObs'), cd:g('hcUT_CD'), cochera:g('hcUT_Cochera'), fecha:new Date().toLocaleDateString('es-PE'), hora:new Date().toLocaleTimeString('es-PE')};
+    }
+    function guardarHC_Ahora(mostrar){
+      if(guardando) return;
+      guardando=true;
+      refHC.set(leerHC()).then(function(){
+        var e=document.getElementById('hcEstado');
+        if(e) e.textContent='✅ GUARDADO - Ya se ve en todos los dispositivos';
+        if(mostrar) alert('✅ Guardado y sincronizado. Ya puedes actualizar, no se va a perder.');
+        guardando=false;
+      }).catch(function(err){ guardando=false; alert('Error al guardar: '+err.message); });
+    }
+    window.guardarHC_Ahora=guardarHC_Ahora;
+
+    // Guardar en cada cambio, sin debounce largo
+    document.addEventListener('change',function(e){
+      if(e.target.closest && e.target.closest('#ventanaHC')) guardarHC_Ahora(false);
+    });
+    // Guardar también cuando cierras o actualizas la página
+    window.addEventListener('beforeunload',function(){ 
+      try{ refHC.set(leerHC()); }catch(e){} 
+    });
+
+    // --- STATUS: guardar al instante ---
+    function leerStatus(){
+      var arr=[];
+      document.querySelectorAll('#tbodyPrincipal tr').forEach(function(tr){
+        var td=tr.querySelectorAll('td'); if(td.length<18) return;
+        arr.push({trans:td[1].innerText, placa:td[2].innerText, tracto:td[3].innerText, carreta:td[4].innerText, pallets:td[5].innerText, prod:td[6].innerText, proc:td[7].innerText, tipo:td[8].innerText, garita:td[9].innerText, inicio:td[10].innerText, fin:td[11].innerText, verif:td[12].innerText, salida:td[13].innerText, ingreso:td[14].innerText, status:td[15].innerText, tat:td[17].innerText});
+      });
+      return arr;
+    }
+    function guardarStatus_Ahora(){
+      refStatus.set({unidades:leerStatus(), fecha:new Date().toLocaleDateString('es-PE')});
+    }
+    window.guardarStatus_Ahora=guardarStatus_Ahora;
+    // Guardar Status cuando cambias algo
+    var tb=document.getElementById('tbodyPrincipal');
+    if(tb){
+      var obs=new MutationObserver(function(){ guardarStatus_Ahora(); });
+      obs.observe(tb,{childList:true, subtree:true});
+    }
+
+    // --- BOTÓN GUARDAR Y SINCRONIZAR VISIBLE EN HC ---
+    // Lo ponemos debajo del cuadro de Unidades para que siempre lo veas
+    setTimeout(function(){
+      if(document.getElementById('btnGuardarTodo')) return;
+      var box=document.getElementById('hcUnidadesCD');
+      if(!box) box=document.getElementById('ventanaHC');
+      if(!box) return;
+      var btn=document.createElement('button');
+      btn.id='btnGuardarTodo';
+      btn.type='button';
+      btn.textContent='💾 GUARDAR Y SINCRONIZAR TODO AHORA';
+      btn.style.cssText='width:100%;background:#16a34a;color:#fff;font-weight:bold;padding:12px;border-radius:8px;border:2px solid #000;margin-top:10px;font-size:13px;';
+      btn.onclick=function(){ guardarHC_Ahora(true); guardarStatus_Ahora(); if(window.calcHC) window.calcHC(); };
+      box.appendChild(btn);
+    },800);
+
+    console.log('FIX Guardado inmediato listo');
+  }catch(e){ console.log(e); }
+})();
+</script>
 </body>
 </html>
