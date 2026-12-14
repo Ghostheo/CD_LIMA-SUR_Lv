@@ -373,5 +373,125 @@ try{ document.getElementById('buscador').addEventListener('input',function(e){va
   setInterval(ordenar,1000);
 })();
 </script>
+<!-- ===== TODO SINCRONIZADO - FIREBASE COMPLETO ===== -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+var firebaseConfig={apiKey:"AIzaSyCrSGr6hF8uQTl9PjDAwDaSQpYvH-ZU_wE",authDomain:"limasurlv-63727.firebaseapp.com",databaseURL:"https://limasurlv-63727-default-rtdb.firebaseio.com",projectId:"limasurlv-63727",storageBucket:"limasurlv-63727.firebasestorage.app",messagingSenderId:"312532672696",appId:"1:312532672696:web:a1d8ec0fefad9354e0d44d"};
+(function(){
+  try{
+    if(typeof firebase==='undefined') return;
+    if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    var db=firebase.database();
+    var refHC=db.ref('lima_sur/hc');
+    var refStatus=db.ref('lima_sur/status');
+    var refUnidades=db.ref('lima_sur/hc/unidadesCD');
+    var cargandoHC=false, cargandoStatus=false;
+    var primerCargaHC=true, primerCargaStatus=true;
+    var timerHC=null, timerStatus=null;
+
+    // ---------- 1. HC ----------
+    function leerHC(){
+      var plan=[], real=[];
+      document.querySelectorAll('.hc-plan').forEach(function(e){ plan.push(parseInt(e.value)||0); });
+      document.querySelectorAll('.hc-real').forEach(function(e){ real.push(parseInt(e.value)||0); });
+      var g=function(id){ var e=document.getElementById(id); return e?e.value:''; };
+      return {planificado:plan, real:real, t1:g('hcT1'), t2:g('hcT2'), ut1:g('hcUT1'), ut2:g('hcUT2'), h1:g('hcHora1'), h2:g('hcHora2'), h3:g('hcHora3'), obs:g('hcObs'), fecha:new Date().toLocaleDateString('es-PE')};
+    }
+    function guardarHC(){
+      if(cargandoHC) return;
+      clearTimeout(timerHC);
+      timerHC=setTimeout(function(){
+        refHC.set(leerHC()).then(function(){
+          var e=document.getElementById('hcEstado'); if(e) e.textContent='✅ Sincronizado - se ve en todos los dispositivos';
+        });
+      },1000);
+    }
+    // Solo guardar cuando TÚ escribes, no cuando llega de Firebase
+    document.addEventListener('input',function(e){
+      if(e.target.closest && e.target.closest('#ventanaHC') && !cargandoHC) guardarHC();
+    });
+    document.addEventListener('change',function(e){
+      if(e.target.closest && e.target.closest('#ventanaHC') && !cargandoHC) guardarHC();
+    });
+    // Solo cargar de Firebase la PRIMERA vez al abrir, después ya no te regresa lo viejo
+    refHC.on('value',function(snap){
+      var d=snap.val(); if(!d) return;
+      if(!primerCargaHC) return; // <-- ESTA ES LA CLAVE: solo la primera vez
+      primerCargaHC=false;
+      cargandoHC=true;
+      try{
+        if(d.planificado){ var pl=document.querySelectorAll('.hc-plan'); d.planificado.forEach(function(v,i){ if(pl[i]) pl[i].value=v; }); }
+        if(d.real){ var re=document.querySelectorAll('.hc-real'); d.real.forEach(function(v,i){ if(re[i]) re[i].value=v; }); }
+        var set=function(id,val){ var e=document.getElementById(id); if(e && val!=null && val!=='') e.value=val; };
+        set('hcT1',d.t1); set('hcT2',d.t2); set('hcUT1',d.ut1); set('hcUT2',d.ut2); set('hcHora1',d.h1); set('hcHora2',d.h2); set('hcHora3',d.h3); set('hcObs',d.obs);
+        if(window.calcHC) window.calcHC();
+      }catch(e){}
+      setTimeout(function(){ cargandoHC=false; },800);
+    });
+
+    // ---------- 2. UNIDADES EN CD / COCHERA ----------
+    function guardarUnidades(){
+      try{
+        var cd=parseInt(document.getElementById('hcUT_CD').value)||0;
+        var co=parseInt(document.getElementById('hcUT_Cochera').value)||0;
+        refUnidades.set({cd:cd, cochera:co, total:cd+co});
+      }catch(e){}
+    }
+    document.addEventListener('input',function(e){
+      if(e.target.id==='hcUT_CD' || e.target.id==='hcUT_Cochera') guardarUnidades();
+    });
+    refUnidades.on('value',function(snap){
+      var d=snap.val(); if(!d) return;
+      // Solo primera vez, para no regresar lo viejo
+      if(!window._primeraUnidades){ window._primeraUnidades=true; return; }
+      // Ya no sobreescribimos después, el valor local manda
+    });
+
+    // ---------- 3. STATUS - PANEL DE UNIDADES ----------
+    function leerStatus(){
+      var arr=[];
+      document.querySelectorAll('#tbodyPrincipal tr').forEach(function(tr){
+        var td=tr.querySelectorAll('td'); if(td.length<18) return;
+        arr.push({trans:td[1].innerText, placa:td[2].innerText, tracto:td[3].innerText, carreta:td[4].innerText, pallets:td[5].innerText, prod:td[6].innerText, proc:td[7].innerText, tipo:td[8].innerText, garita:td[9].innerText, inicio:td[10].innerText, fin:td[11].innerText, verif:td[12].innerText, salida:td[13].innerText, ingreso:td[14].innerText, status:td[15].innerText, tat:td[17].innerText});
+      });
+      return arr;
+    }
+    function guardarStatus(){
+      if(cargandoStatus) return;
+      clearTimeout(timerStatus);
+      timerStatus=setTimeout(function(){
+        refStatus.set({unidades:leerStatus(), fecha:new Date().toLocaleDateString('es-PE')});
+      },1000);
+    }
+    // Guardar cuando agregas / eliminas / editas
+    var obs=new MutationObserver(function(){ guardarStatus(); });
+    var tbody=document.getElementById('tbodyPrincipal');
+    if(tbody) obs.observe(tbody,{childList:true, subtree:true, characterData:true});
+    // Cargar Status solo la primera vez
+    refStatus.on('value',function(snap){
+      var d=snap.val(); if(!d || !d.unidades) return;
+      if(!primerCargaStatus) return;
+      primerCargaStatus=false;
+      cargandoStatus=true;
+      try{
+        var tb=document.getElementById('tbodyPrincipal');
+        tb.innerHTML='';
+        d.unidades.forEach(function(u,i){
+          var tr=document.createElement('tr');
+          tr.innerHTML='<td class="td">'+(i+1)+'</td><td class="td">'+u.trans+'</td><td class="td font-bold">'+u.placa+'</td><td class="td">'+u.tracto+'</td><td class="td">'+u.carreta+'</td><td class="td">'+u.pallets+'</td><td class="td">'+u.prod+'</td><td class="td">'+u.proc+'</td><td class="td">'+u.tipo+'</td><td class="td">'+u.garita+'</td><td class="td">'+u.inicio+'</td><td class="td">'+u.fin+'</td><td class="td">'+u.verif+'</td><td class="td font-bold">'+u.salida+'</td><td class="td">'+u.ingreso+'</td><td class="td">'+u.status+'</td><td class="td"><button type="button" onclick="this.closest(\'tr\').remove()" class="bg-red-600 text-white text-[9px] px-2 py-1 rounded border border-black">Eliminar</button></td><td class="td">'+u.tat+'</td>';
+          tb.appendChild(tr);
+        });
+        var n=d.unidades.length;
+        var cT=document.getElementById('cTotal'); if(cT) cT.textContent=n;
+        var cR=document.getElementById('cRecep'); if(cR) cR.textContent=n;
+      }catch(e){}
+      setTimeout(function(){ cargandoStatus=false; },800);
+    });
+
+    console.log('TODO SINCRONIZADO - limasurlv-63727');
+  }catch(e){ console.log(e); }
+})();
+</script>
 </body>
 </html>
