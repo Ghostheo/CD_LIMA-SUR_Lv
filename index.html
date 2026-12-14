@@ -218,5 +218,73 @@ window.calcHC();
 setInterval(function(){ window.calcHC(); },800);
 })();
 </script>
+<!-- ===== FIREBASE SYNC HC - PEGAR ANTES DE </body> ===== -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+// === 1. PEGA AQUI TU CONFIG REAL DE FIREBASE ===
+var firebaseConfig={apiKey:"TU_API_KEY",authDomain:"TU_PROYECTO.firebaseapp.com",databaseURL:"https://TU_PROYECTO-default-rtdb.firebaseio.com",projectId:"TU_PROYECTO",storageBucket:"TU_PROYECTO.appspot.com",messagingSenderId:"TU_ID",appId:"TU_APP_ID"};
+// ===================================================
+(function(){
+  try{
+    if(typeof firebase==='undefined'){ console.log('Firebase no cargó'); return; }
+    if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    var db=firebase.database();
+    var refHC=db.ref('lima_sur/hc');
+    var cargando=false;
+    var timer=null;
+
+    function leerHC(){
+      var plan=[], real=[];
+      document.querySelectorAll('.hc-plan').forEach(function(e){ plan.push(parseInt(e.value)||0); });
+      document.querySelectorAll('.hc-real').forEach(function(e){ real.push(parseInt(e.value)||0); });
+      var g=function(id){ var el=document.getElementById(id); return el?el.value:''; };
+      return {planificado:plan, real:real, t1:g('hcT1'), t2:g('hcT2'), ut1:g('hcUT1'), ut2:g('hcUT2'), h1:g('hcHora1'), h2:g('hcHora2'), h3:g('hcHora3'), obs:g('hcObs'), fecha:new Date().toLocaleDateString('es-PE'), hora:new Date().toLocaleTimeString('es-PE')};
+    }
+
+    function guardarEnFirebase(){
+      if(cargando) return;
+      clearTimeout(timer);
+      timer=setTimeout(function(){
+        refHC.set(leerHC()).then(function(){
+          var e=document.getElementById('hcEstado'); if(e) e.textContent='✅ Sincronizado - se ve en todos los dispositivos';
+        }).catch(function(err){ console.log(err); });
+      },800);
+    }
+
+    // Guardar cuando escribes o cambias algo en HC
+    document.addEventListener('input',function(e){
+      if(e.target.closest && e.target.closest('#ventanaHC')) guardarEnFirebase();
+    });
+    document.addEventListener('change',function(e){
+      if(e.target.closest && e.target.closest('#ventanaHC')) guardarEnFirebase();
+    });
+
+    // Escuchar cambios de otros dispositivos
+    refHC.on('value',function(snap){
+      var d=snap.val(); if(!d) return;
+      cargando=true;
+      try{
+        if(d.planificado){
+          var planes=document.querySelectorAll('.hc-plan');
+          d.planificado.forEach(function(v,i){ if(planes[i]) planes[i].value=v; });
+        }
+        if(d.real){
+          var reales=document.querySelectorAll('.hc-real');
+          d.real.forEach(function(v,i){ if(reales[i]) reales[i].value=v; });
+        }
+        var set=function(id,val){ var el=document.getElementById(id); if(el && val!=null && val!=='') el.value=val; };
+        set('hcT1',d.t1); set('hcT2',d.t2); set('hcUT1',d.ut1); set('hcUT2',d.ut2);
+        set('hcHora1',d.h1); set('hcHora2',d.h2); set('hcHora3',d.h3); set('hcObs',d.obs);
+        // Recalcular con tu función que ya suma bien
+        if(window.calcHC) window.calcHC();
+      }catch(e){ console.log(e); }
+      setTimeout(function(){ cargando=false; },500);
+    });
+
+    console.log('Firebase HC sincronizado');
+  }catch(e){ console.log('Error Firebase:',e); }
+})();
+</script>
 </body>
 </html>
