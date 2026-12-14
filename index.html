@@ -264,5 +264,78 @@ try{ document.getElementById('buscador').addEventListener('input',function(e){va
   console.log('FIX SUMA aplicado');
 })();
 </script>
+<script>
+// === 7. UNIDADES EN CD / COCHERA - PEGAR ANTES DE </body> ===
+(function(){
+  // Buscar el cuadro de Dotación (el que tiene el gráfico)
+  var dotacion=document.querySelector('#hcTabla');
+  if(!dotacion) return;
+  var contenedor=dotacion.closest('div');
+  // Si ya existe, no duplicar
+  if(document.getElementById('hcUnidadesCD')) return;
+
+  var box=document.createElement('div');
+  box.id='hcUnidadesCD';
+  box.className='bg-white rounded-lg p-3 border-2 border-black mt-3';
+  box.innerHTML=`
+<b class="text-[13px]">7. UNIDADES EN CD / COCHERA</b>
+<table class="w-full text-[12px] mt-2">
+<tr class="bg-gray-100"><td class="p-2 border border-black">Ubicación</td><td class="p-2 border border-black text-center">UT</td><td class="p-2 border border-black text-center">% del Total</td></tr>
+<tr><td class="p-2 border">🚛 UT en CD</td><td class="p-2 border text-center"><input id="hcUT_CD" type="number" value="12" oninput="calcUnidadesCD()" onchange="calcUnidadesCD()" class="w-20 border-2 border-black text-center font-bold py-1"></td><td id="hcUT_CD_Pct" class="p-2 border text-center">--%</td></tr>
+<tr><td class="p-2 border">🅿️ Cochera</td><td class="p-2 border text-center"><input id="hcUT_Cochera" type="number" value="8" oninput="calcUnidadesCD()" onchange="calcUnidadesCD()" class="w-20 border-2 border-black text-center font-bold py-1"></td><td id="hcUT_Cochera_Pct" class="p-2 border text-center">--%</td></tr>
+<tr class="bg-[#1a3a5c] text-white font-bold"><td class="p-2 border">Total Unidades</td><td id="hcUT_TotalCD" class="p-2 border text-center">20 UT</td><td id="hcUT_TotalCD_Pct" class="p-2 border text-center">100%</td></tr>
+</table>
+<div class="text-center mt-2 bg-[#eef2f5] rounded-full py-2 text-[12px]">📍 En CD: <b id="hcUT_CD_Txt">12 UT</b> • 🅿️ Cochera: <b id="hcUT_Cochera_Txt">8 UT</b> • Total: <b id="hcUT_TotalCD_Txt">20 UT</b></div>
+<p class="text-[10px] text-gray-500 mt-1">* Edita UT en CD y Cochera. El Total suma solo.</p>
+`;
+
+  // Insertarlo justo después del cuadro de Dotación
+  contenedor.parentNode.insertBefore(box, contenedor.nextSibling);
+
+  window.calcUnidadesCD=function(){
+    try{
+      var cd=parseInt(document.getElementById('hcUT_CD').value)||0;
+      var co=parseInt(document.getElementById('hcUT_Cochera').value)||0;
+      var tot=cd+co;
+      var g=function(id){return document.getElementById(id);};
+      if(g('hcUT_TotalCD')) g('hcUT_TotalCD').textContent=tot+' UT';
+      if(g('hcUT_TotalCD_Txt')) g('hcUT_TotalCD_Txt').textContent=tot+' UT';
+      if(g('hcUT_CD_Txt')) g('hcUT_CD_Txt').textContent=cd+' UT';
+      if(g('hcUT_Cochera_Txt')) g('hcUT_Cochera_Txt').textContent=co+' UT';
+      if(g('hcUT_CD_Pct')) g('hcUT_CD_Pct').textContent=tot>0?Math.round(cd/tot*100)+'%':'0%';
+      if(g('hcUT_Cochera_Pct')) g('hcUT_Cochera_Pct').textContent=tot>0?Math.round(co/tot*100)+'%':'0%';
+      if(g('hcUT_TotalCD_Pct')) g('hcUT_TotalCD_Pct').textContent='100%';
+      // Guardar en Firebase si está conectado
+      try{
+        if(typeof refHC!=='undefined' && refHC){
+          // No sobreescribe todo, solo guarda estos 2 valores en el mismo nodo
+          refHC.child('unidadesCD').set({cd:cd, cochera:co, total:tot});
+        }
+      }catch(e){}
+    }catch(e){ console.log(e); }
+  };
+
+  // Enganchar
+  var i1=document.getElementById('hcUT_CD');
+  var i2=document.getElementById('hcUT_Cochera');
+  if(i1){ i1.oninput=window.calcUnidadesCD; i1.onchange=window.calcUnidadesCD; }
+  if(i2){ i2.oninput=window.calcUnidadesCD; i2.onchange=window.calcUnidadesCD; }
+
+  window.calcUnidadesCD();
+  setInterval(window.calcUnidadesCD,1000);
+
+  // Si Firebase trae valores guardados, cargarlos
+  try{
+    if(typeof firebase!=='undefined' && firebase.apps.length){
+      firebase.database().ref('lima_sur/hc/unidadesCD').on('value',function(snap){
+        var d=snap.val(); if(!d) return;
+        if(d.cd!=null) document.getElementById('hcUT_CD').value=d.cd;
+        if(d.cochera!=null) document.getElementById('hcUT_Cochera').value=d.cochera;
+        window.calcUnidadesCD();
+      });
+    }
+  }catch(e){}
+})();
+</script>
 </body>
 </html>
