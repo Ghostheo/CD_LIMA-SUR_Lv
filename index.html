@@ -52,12 +52,12 @@
 <button type="button" onclick="calcHC()" class="mt-2 bg-[#1a3a5c] text-white px-3 py-2 rounded text-[11px] font-bold w-full">🔄 RECALCULAR AHORA</button>
 </div>
 <div class="flex flex-col gap-3">
-<div class="bg-white rounded-lg p-3 border-2 border-black"><b class="text-[13px]">2. TONELADAS ATENDIDAS</b><table class="w-full text-[12px] mt-2"><tr class="bg-gray-100"><td class="p-2 border border-black">Giros</td><td class="p-2 border border-black text-center">Toneladas</td><td class="p-2 border border-black text-center">% Total</td></tr><tr><td class="p-2 border">T1 Vertical</td><td class="p-2 border text-center"><input oninput="calcHC()" id="hcT1" type="number" value="0" class="w-24 border-2 border-black text-center font-bold py-1"></td><td id="hcT1Pct" class="p-2 border text-center">0%</td></tr><tr><td class="p-2 border">T2 Horizontal</td><td class="p-2 border text-center"><input oninput="calcHC()" id="hcT2" type="number" value="159651" class="w-24 border-2 border-black text-center font-bold py-1"></td><td id="hcT2Pct" class="p-2 border text-center">100%</td></tr><tr class="bg-gray-100 font-bold"><td class="p-2 border">Total</td><td id="hcTotalTon" class="p-2 border text-center">159,651</td><td class="p-2 border text-center">100%</td></tr></table><div class="text-center mt-3 bg-[#eafaf1] border border-green-500 rounded-full py-2 text-[13px]">🟢 Total Atendido: <b id="hcTotalTon2">159,651 t</b></div></div>
+<div class="bg-white rounded-lg p-3 border-2 border-black"><b class="text-[13px]">2. TONELADAS ATENDIDAS</b><table class="w-full text-[12px] mt-2"><tr class="bg-gray-100"><td class="p-2 border border-black">Giros</td><td class="p-2 border border-black text-center">Toneladas</td><td class="p-2 border border-black text-center">% Total</td></tr><tr><td class="p-2 border">T1 Vertical</td><td class="p-2 border text-center"><input oninput="calcHC()" id="hcT1" type="number" value="0" class="w-24 border-2 border-black text-center font-bold py-1"></td><td id="hcT1Pct" class="p-2 border text-center">0%</td></tr><tr><td class="p-2 border">T2 Horizontal</td><td class="p-2 border text-center"><input oninput="calcHC()" id="hcT2" type="number" value="159651" class="w-24 border-2 border-black text-center font-bold py-1"></td><td id="hcT2Pct" class="p-2 border text-center">100%</td></tr><tr class="bg-gray-100 font-bold"><td class="p-2 border">Total</td><td id="hcTotalTon" class="p-2 border text-center">159,651</td><td class="p-2 border text-center">100%</td></tr></table><div class="text-center mt-3 bg-[#eafaf1] border border-green-500 rounded-full py-2 text-[13px]">🟢 Total Atendido: <b id="hcTotalTon2">159,651 TN</b></div></div>
 <div class="bg-white rounded-lg p-3 border-2 border-black"><b class="text-[13px]">3. TRANSPORTES ATENDIDOS</b><table class="w-full text-[12px] mt-2"><tr class="bg-gray-100"><td class="p-2 border border-black">UT</td><td class="p-2 border border-black text-center">UT Programadas</td><td class="p-2 border border-black text-center">Ton / UT</td></tr><tr><td class="p-2 border">T1 Vertical</td><td class="p-2 border text-center"><input oninput="calcHC()" id="hcUT1" type="number" value="0" class="w-20 border-2 border-black text-center font-bold py-1"></td><td id="hcUT1Ton" class="p-2 border text-center">0</td></tr><tr><td class="p-2 border">T2 Horizontal</td><td class="p-2 border text-center"><input oninput="calcHC()" id="hcUT2" type="number" value="55" class="w-20 border-2 border-black text-center font-bold py-1"></td><td id="hcUT2Ton" class="p-2 border text-center">2,903</td></tr><tr class="bg-gray-100 font-bold"><td class="p-2 border">Total</td><td id="hcTotalUT" class="p-2 border text-center">55 UT</td><td id="hcTonPorUT" class="p-2 border text-center">2,903</td></tr></table></div>
 <div class="bg-white rounded-lg p-3 border-2 border-black"><b class="text-[13px]">4. PROGRAMACIONES Y HORARIOS</b><table class="w-full text-[12px] mt-2"><tr class="bg-gray-100"><td class="p-2 border border-black">Tipo</td><td class="p-2 border border-black text-center">Horario</td><td class="p-2 border border-black text-center">Estado</td></tr><tr><td class="p-2 border">Planificación</td><td class="p-2 border text-center"><input oninput="calcHC()" id="hcHora1" type="text" value="19:49:00" class="w-28 border-2 border-black text-center font-bold py-1"></td><td class="p-2 border text-center text-green-700 font-bold">✅ A tiempo</td></tr><tr><td class="p-2 border">Programación</td><td class="p-2 border text-center"><input oninput="calcHC()" id="hcHora2" type="text" value="20:52:00" class="w-28 border-2 border-black text-center font-bold py-1"></td><td class="p-2 border text-center text-green-700 font-bold">✅ A tiempo</td></tr><tr><td class="p-2 border">Término de Despacho</td><td class="p-2 border text-center"><input oninput="calcHC()" id="hcHora3" type="text" value="07:00:00" class="w-28 border-2 border-black text-center font-bold py-1"></td><td class="p-2 border text-center font-bold">🏁 Fin Turno</td></tr></table></div>
 </div>
 </div>
-<div class="grid md:grid-cols-2 gap-3 mt-3"><div class="bg-white rounded-lg p-3 border-2 border-black"><b class="text-[13px]">5. OBSERVACIONES / INCIDENCIAS</b><textarea id="hcObs" class="w-full border-2 border-black mt-2 p-2 text-[12px]" rows="3">Sin incidencias. Operación completada sin novedades.</textarea></div><div class="bg-white rounded-lg p-3 border-2 border-black"><b class="text-[13px]">6. RESUMEN PARA WHATSAPP</b><div id="hcResumen" class="text-[12px] bg-gray-100 p-2 mt-2 border">📋 REPORTE DEPRODECA T3 - 14/12/2026 ✅ Cumplimiento: 107% (30/28) 📦 Toneladas: 159,651 t 🚛 Transportes: 55 UT</div><button type="button" onclick="navigator.clipboard.writeText(document.getElementById('hcResumen').innerText).then(()=>alert('Copiado ✅'))" class="mt-2 bg-[#1a3a5c] text-white px-3 py-2 rounded text-[11px] font-bold w-full">📋 COPIAR RESUMEN</button></div></div>
+<div class="grid md:grid-cols-2 gap-3 mt-3"><div class="bg-white rounded-lg p-3 border-2 border-black"><b class="text-[13px]">5. OBSERVACIONES / INCIDENCIAS</b><textarea id="hcObs" class="w-full border-2 border-black mt-2 p-2 text-[12px]" rows="3">Sin incidencias. Operación completada sin novedades.</textarea></div><div class="bg-white rounded-lg p-3 border-2 border-black"><b class="text-[13px]">6. RESUMEN PARA WHATSAPP</b><div id="hcResumen" class="text-[12px] bg-gray-100 p-2 mt-2 border">📋 REPORTE DEPRODECA T3 - 14/12/2026 ✅ Cumplimiento: 107% (30/28) 📦 Toneladas: 159,651 TN 🚛 Transportes: 55 UT</div><button type="button" onclick="navigator.clipboard.writeText(document.getElementById('hcResumen').innerText).then(()=>alert('Copiado ✅'))" class="mt-2 bg-[#1a3a5c] text-white px-3 py-2 rounded text-[11px] font-bold w-full">📋 COPIAR RESUMEN</button></div></div>
 <div class="bg-[#1a3a5c] text-white text-center py-3 rounded-lg mt-3 text-[12px]">Estado de Operación: <b>COMPLETADO</b> • Reporte generado para envío instantáneo • <span id="hcFooterFecha">14/12/2026 03:00:00 a.m.</span></div>
 </div>
 </div></div>
@@ -930,6 +930,41 @@ var firebaseConfig={apiKey:"AIzaSyCrSGr6hF8uQTl9PjDAwDaSQpYvH-ZU_wE",authDomain:
   }
   setTimeout(crear,500); setInterval(crear,1000);
   document.addEventListener('click',function(e){if(e.target.textContent.indexOf('HC')!==-1)setTimeout(crear,300);});
+})();
+</script>
+<script>
+/* FIX: NO SOBREESCRIBIR MIENTRAS ESCRIBES + GUARDAR AL INSTANTE */
+(function(){
+  var ref=(typeof firebase!=='undefined'&&firebase.apps.length)?firebase.database().ref('lima_sur/hc_v2/cuadro8'):null;
+  if(!ref) return;
+  var yoGuarde=false;
+  var timer=null;
+  // Guardar al instante mientras escribes, no solo al salir del cuadrito
+  ['c8_prog','c8_carg','c8_fact','c8_ruta','c8_picking','c8_cierre','c8_pendiente'].forEach(function(id){
+    var el=document.getElementById(id); if(!el) return;
+    el.addEventListener('input',function(){
+      clearTimeout(timer);
+      timer=setTimeout(function(){
+        yoGuarde=true;
+        ref.set({prog:document.getElementById('c8_prog').value,carg:document.getElementById('c8_carg').value,fact:document.getElementById('c8_fact').value,ruta:document.getElementById('c8_ruta').value,picking:document.getElementById('c8_picking').value,cierre:document.getElementById('c8_cierre').value,pendiente:document.getElementById('c8_pendiente').value});
+        setTimeout(function(){yoGuarde=false;},1000);
+      },500);
+    });
+  });
+  // Si yo acabo de guardar, no me devuelvas mi propio valor
+  ref.off('value');
+  ref.on('value',function(s){
+    if(yoGuarde) return;
+    var d=s.val(); if(!d||!d.prog) return;
+    ['c8_prog','c8_carg','c8_fact','c8_ruta','c8_picking','c8_cierre','c8_pendiente'].forEach(function(id){
+      var e=document.getElementById(id); if(!e) return;
+      if(document.activeElement===e) return; // si estás escribiendo ahí, no te lo toco
+      if(e.value!=d[id.replace('c8_','')] && e.value!=d[id]){ /* no hacer nada */ }
+      var key=id.replace('c8_','');
+      if(d[key]!=null && e.value!=String(d[key])) e.value=d[key];
+    });
+    if(window.calc8) window.calc8();
+  });
 })();
 </script>
 </body>
