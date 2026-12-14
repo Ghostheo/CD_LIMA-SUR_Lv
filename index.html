@@ -190,5 +190,79 @@ var ws=XLSX.utils.aoa_to_sheet(data); var wb=XLSX.utils.book_new(); XLSX.utils.b
 try{ document.getElementById('buscador').addEventListener('input',function(e){var q=e.target.value.toLowerCase(); document.querySelectorAll('#tbodyPrincipal tr').forEach(function(tr){tr.style.display=tr.innerText.toLowerCase().includes(q)?'':'none';});}); }catch(e){}
 }catch(e){ console.log(e); }
 </script>
+<script>
+// === CORTAR BUCLE FIREBASE + FORZAR SUMA ===
+(function(){
+  // 1. Cortar el listener viejo de Firebase que te regresa lo viejo
+  try{ if(typeof refHC!=='undefined' && refHC) refHC.off(); }catch(e){}
+  try{ if(typeof firebase!=='undefined' && firebase.database) firebase.database().ref('lima_sur/hc').off(); }catch(e){}
+
+  // 2. Nueva función de suma, sin Chart, sin Firebase, solo suma
+  window.calcHC=function(){
+    try{
+      var planes=document.querySelectorAll('.hc-plan');
+      var reales=document.querySelectorAll('.hc-real');
+      var tp=0, tr=0;
+      for(var i=0;i<planes.length;i++){
+        var pv=parseInt(planes[i].value)||0;
+        var av=parseInt(reales[i].value)||0;
+        tp+=pv; tr+=av;
+        var fila=planes[i].closest('tr');
+        if(fila){
+          var d=fila.querySelector('.hc-dif');
+          var p=fila.querySelector('.hc-pct');
+          if(d) d.textContent=(av-pv)>0?'+'+(av-pv):(av-pv);
+          if(p) p.textContent=pv>0?Math.round(av/pv*100)+'%':'0%';
+        }
+      }
+      var g=function(id){return document.getElementById(id);};
+      if(g('hcTotalPlan')) g('hcTotalPlan').textContent=tp;
+      if(g('hcTotalReal')) g('hcTotalReal').textContent=tr;
+      var difT=tr-tp;
+      if(g('hcTotalDif')) g('hcTotalDif').textContent=difT>0?'+'+difT:difT;
+      var pctT=tp>0?Math.round(tr/tp*100):0;
+      if(g('hcTotalPct')) g('hcTotalPct').textContent=pctT+'%';
+      if(g('hcCumplimientoTotal')) g('hcCumplimientoTotal').textContent=pctT+'%';
+      var faltas=tp>tr?tp-tr:0;
+      var tasaF=tp>0?Math.round(faltas/tp*100):0;
+      if(g('hcFaltas')) g('hcFaltas').textContent=tasaF+'%';
+      if(g('hcAsistencia')) g('hcAsistencia').textContent=(100-tasaF)+'%';
+      var t1=parseFloat(g('hcT1').value)||0;
+      var t2=parseFloat(g('hcT2').value)||0;
+      var tot=t1+t2;
+      if(g('hcTotalTon')) g('hcTotalTon').textContent=tot.toLocaleString('es-PE');
+      if(g('hcTotalTon2')) g('hcTotalTon2').textContent=tot.toLocaleString('es-PE')+' t';
+      if(g('hcT1Pct')) g('hcT1Pct').textContent=tot>0?Math.round(t1/tot*100)+'%':'0%';
+      if(g('hcT2Pct')) g('hcT2Pct').textContent=tot>0?Math.round(t2/tot*100)+'%':'0%';
+      var prod=tr>0?Math.round(tot/tr):0;
+      if(g('hcProd')) g('hcProd').textContent=prod.toLocaleString('es-PE')+' t/pers';
+      var u1=parseInt(g('hcUT1').value)||0;
+      var u2=parseInt(g('hcUT2').value)||0;
+      var totUT=u1+u2;
+      if(g('hcTotalUT')) g('hcTotalUT').textContent=totUT+' UT';
+      if(g('hcUT1Ton')) g('hcUT1Ton').textContent=u1>0?Math.round(t1/u1).toLocaleString('es-PE'):'0';
+      if(g('hcUT2Ton')) g('hcUT2Ton').textContent=u2>0?Math.round(t2/u2).toLocaleString('es-PE'):'0';
+      if(g('hcTonPorUT')) g('hcTonPorUT').textContent=totUT>0?Math.round(tot/totUT).toLocaleString('es-PE'):'0';
+      if(g('hcResumen')) g('hcResumen').textContent='📋 REPORTE DEPRODECA T3 - '+new Date().toLocaleDateString('es-PE')+' ✅ Cumplimiento: '+pctT+'% ('+tr+'/'+tp+') 📦 Toneladas: '+tot.toLocaleString('es-PE')+' t 🚛 Transportes: '+totUT+' UT';
+    }catch(e){ console.log(e); }
+  };
+
+  // 3. Enganchar a cada input
+  var inputs=document.querySelectorAll('.hc-plan,.hc-real,#hcT1,#hcT2,#hcUT1,#hcUT2,#hcHora1,#hcHora2,#hcHora3');
+  inputs.forEach(function(inp){ inp.oninput=window.calcHC; inp.onchange=window.calcHC; inp.addEventListener('input',window.calcHC); });
+
+  // 4. Botón RECALCULAR que sí funciona y te avisa
+  var btns=document.querySelectorAll('button');
+  btns.forEach(function(b){
+    if(b.textContent.indexOf('RECALCULAR')!==-1){
+      b.onclick=function(){ window.calcHC(); alert('✅ Recalculado: revisa Dif y %'); };
+    }
+  });
+
+  window.calcHC();
+  setInterval(window.calcHC,800);
+  console.log('FIX SUMA aplicado');
+})();
+</script>
 </body>
 </html>
