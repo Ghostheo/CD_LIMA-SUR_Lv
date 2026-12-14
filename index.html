@@ -337,5 +337,41 @@ try{ document.getElementById('buscador').addEventListener('input',function(e){va
   }catch(e){}
 })();
 </script>
+<script>
+// === ORDENAR HC: IZQUIERDA 1+7, DERECHA 2+3+4 ===
+(function(){
+  function ordenar(){
+    var box=document.getElementById('hcUnidadesCD');
+    if(!box) return;
+    var tabla=document.getElementById('hcTabla');
+    if(!tabla) return;
+    // Contenedor izquierdo = el que tiene la tabla de Dotación
+    var izq=tabla.closest('div.bg-white');
+    // Contenedor derecho = el flex-col que tiene 2,3,4
+    var grid=izq.parentElement;
+    // Buscar el contenedor derecho (el que tiene TONELADAS)
+    var der=null;
+    Array.from(grid.children).forEach(function(ch){
+      if(ch!==izq && ch!==box && ch.querySelector && ch.textContent.indexOf('TONELADAS')!==-1) der=ch;
+    });
+    if(!der) return;
+    // Si el 7 ya está dentro de la izquierda, no hacer nada
+    if(box.parentElement===izq) return;
+    // Mover el 7 dentro de la izquierda, justo después del botón RECALCULAR
+    // Quitar el mt-3 que le dejaba hueco y ponerle estilo parejo
+    box.style.marginTop='12px';
+    box.style.width='100%';
+    izq.appendChild(box);
+    // Asegurar que el grid quede en 2 columnas parejas
+    grid.style.display='grid';
+    grid.style.gridTemplateColumns='1fr 1fr';
+    grid.style.alignItems='start';
+    // Quitar el hueco blanco: el 7 ya no es hijo del grid
+    console.log('HC ordenado: 1+7 izquierda, 2+3+4 derecha');
+  }
+  ordenar();
+  setInterval(ordenar,1000);
+})();
+</script>
 </body>
 </html>
