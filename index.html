@@ -995,5 +995,42 @@ document.addEventListener('click',function(e){if(e.target.textContent.indexOf('H
 [['c8_carg','c8_t1'],['c8_fact','c8_t2'],['c8_ruta','c8_t3']].forEach(function(p){var i=document.getElementById(p[0]);var t=document.getElementById(p[1]);if(!i||!t||t.parentNode.classList.contains('c8-de'))return;var w=document.createElement('span');w.className='c8-de';w.innerHTML=' / ';w.appendChild(t);i.parentNode.appendChild(w);});
 }setTimeout(a,500);setInterval(a,1000);})();
 </script>
+<style>
+/* ALINEAR 8 DEFINITIVO + OBSERVACION GRANDE */
+#cuadro8Carga table td:nth-child(2){text-align:center !important;}
+#cuadro8Carga .c8-box{width:124px !important;margin:0 auto !important;display:flex !important;align-items:center !important;justify-content:center !important;gap:4px !important;}
+#cuadro8Carga .c8-box input{width:70px !important;flex:none !important;}
+#cuadro8Carga .c8-box span{width:50px !important;text-align:left !important;flex:none !important;}
+#cuadro8Carga .c8-box span.c8-fantasma{visibility:hidden !important;}
+#cuadro8Carga textarea{width:100% !important;min-height:60px !important;padding:8px !important;border:1px solid #999 !important;font-size:13px !important;resize:vertical !important;}
+</style>
+<script>
+/* FIX 8: CAJA 124px + TEXTAREA */
+(function(){function f(){
+var c=document.getElementById('cuadro8Carga');if(!c)return;
+// 1. Meter cada input en una caja de 124px centrada
+['c8_prog','c8_carg','c8_fact','c8_ruta','c8_picking','c8_cierre'].forEach(function(id){
+var i=document.getElementById(id);if(!i||i.parentNode.classList.contains('c8-box'))return;
+var td=i.parentNode;
+// Limpiar fantasmas viejos
+td.querySelectorAll('.c8-fantasma,.c8-de').forEach(function(e){e.remove();});
+var box=document.createElement('div');box.className='c8-box';
+var suf=document.createElement('span');
+if(id==='c8_carg')suf.textContent='/ '+document.getElementById('c8_t1').textContent;
+else if(id==='c8_fact')suf.textContent='/ '+document.getElementById('c8_t2').textContent;
+else if(id==='c8_ruta')suf.textContent='/ '+document.getElementById('c8_t3').textContent;
+else {suf.textContent='/ 55';suf.className='c8-fantasma';}
+if(id==='c8_carg'||id==='c8_fact'||id==='c8_ruta'){var t=document.getElementById(id==='c8_carg'?'c8_t1':id==='c8_fact'?'c8_t2':'c8_t3');suf.innerHTML=' / ';suf.appendChild(t);}
+td.innerHTML='';td.appendChild(box);box.appendChild(i);box.appendChild(suf);
+});
+// 2. Cambiar observacion chiquita por textarea grande como el cuadro 5
+var p=document.getElementById('c8_pendiente');
+if(p && p.tagName!=='TEXTAREA'){
+var t=document.createElement('textarea');t.id='c8_pendiente';t.placeholder='Ej: 5 UT en cochera esperando bajar al CD...';t.value=p.value;
+t.addEventListener('input',function(){try{localStorage.setItem('cuadro8_final',JSON.stringify({prog:document.getElementById('c8_prog').value,carg:document.getElementById('c8_carg').value,fact:document.getElementById('c8_fact').value,ruta:document.getElementById('c8_ruta').value,picking:document.getElementById('c8_picking').value,cierre:document.getElementById('c8_cierre').value,pendiente:t.value}));}catch(e){} if(window.calc8)window.calc8();});
+p.parentNode.replaceChild(t,p);
+}
+}setTimeout(f,500);setInterval(f,1200);})();
+</script>
 </body>
 </html>
