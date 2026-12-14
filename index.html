@@ -573,5 +573,110 @@ var firebaseConfig={apiKey:"AIzaSyCrSGr6hF8uQTl9PjDAwDaSQpYvH-ZU_wE",authDomain:
   }catch(e){ console.log(e); }
 })();
 </script>
+<script>
+// === FIX: QUITAR GRAFICO, PONER BOTON WHATSAPP, NO MAS REGRESO A 12/8 ===
+(function(){
+  // 1. QUITAR EL GRAFICO QUE MARCASTE
+  try{
+    var chart=document.getElementById('hcChart');
+    if(chart){
+      var caja=chart.closest('div'); // el cuadro del gráfico
+      if(caja) caja.style.display='none';
+      chart.style.display='none';
+    }
+  }catch(e){}
+
+  // 2. PONER BOTON VERDE COMPARTIR WHATSAPP EN ESE MISMO LUGAR
+  try{
+    if(!document.getElementById('btnCompartirWA')){
+      var tabla=document.getElementById('hcTabla');
+      var cont=tabla.closest('div.bg-white');
+      var btn=document.createElement('button');
+      btn.id='btnCompartirWA';
+      btn.type='button';
+      btn.textContent='💬 COMPARTIR WHATSAPP';
+      btn.style.cssText='width:100%;background:#25D366;color:#fff;font-weight:900;padding:14px;border-radius:10px;border:2px solid #000;margin-top:12px;font-size:15px;';
+      btn.onclick=function(){
+        // Armar el texto con lo necesario para tu reporte
+        var g=function(id){ var e=document.getElementById(id); return e?e.value:''; };
+        var plan=0, real=0;
+        document.querySelectorAll('.hc-plan').forEach(function(e){ plan+=parseInt(e.value)||0; });
+        document.querySelectorAll('.hc-real').forEach(function(e){ real+=parseInt(e.value)||0; });
+        var pct=plan>0?Math.round(real/plan*100):0;
+        var t1=parseFloat(g('hcT1'))||0; var t2=parseFloat(g('hcT2'))||0; var tot=t1+t2;
+        var u1=parseInt(g('hcUT1'))||0; var u2=parseInt(g('hcUT2'))||0; var totUT=u1+u2;
+        var cd=parseInt(g('hcUT_CD'))||0; var co=parseInt(g('hcUT_Cochera'))||0; var totCD=cd+co;
+        var obs=g('hcObs')||'Sin incidencias';
+        var texto='📋 *REPORTE DE OPERACIONES LAVORO - DEPRODECA T3*\n';
+        texto+='📅 Fecha: '+new Date().toLocaleDateString('es-PE')+' | 🕐 Hora: '+new Date().toLocaleTimeString('es-PE')+'\n';
+        texto+='--------------------------------\n';
+        texto+='👥 *DOTACIÓN:* '+real+'/'+plan+' ('+pct+'%)\n';
+        texto+='✅ Asistencia: '+(100-Math.max(0,Math.round((plan-real)/plan*100)))+'% | ❌ Faltas: '+Math.max(0,Math.round((plan-real)/plan*100))+'%\n';
+        texto+='📦 *TONELADAS:* '+tot.toLocaleString('es-PE')+' t (T1: '+t1.toLocaleString('es-PE')+' | T2: '+t2.toLocaleString('es-PE')+')\n';
+        texto+='🚛 *TRANSPORTES:* '+totUT+' UT\n';
+        texto+='📍 *UNIDADES EN CD / COCHERA:* '+totCD+' UT (CD: '+cd+' | Cochera: '+co+')\n';
+        texto+='🕐 *HORARIOS:* Planif: '+g('hcHora1')+' | Prog: '+g('hcHora2')+' | Fin: '+g('hcHora3')+'\n';
+        texto+='📝 *OBS:* '+obs+'\n';
+        texto+='--------------------------------\n';
+        texto+='Estado: COMPLETADO ✅';
+        // Copiar para que lo pegues si quieres
+        try{ navigator.clipboard.writeText(texto); }catch(e){}
+        // Abrir WhatsApp para elegir a quién enviar
+        window.open('https://wa.me/?text='+encodeURIComponent(texto),'_blank');
+        alert('✅ Texto copiado. Elige a quién enviar en WhatsApp. Si quieres mandar captura, toma la captura ahora que el reporte está limpio.');
+      };
+      // Ponerlo justo donde estaba el gráfico, debajo de la tabla
+      cont.appendChild(btn);
+      // Botón secundario para modo captura limpio
+      var btn2=document.createElement('button');
+      btn2.type='button';
+      btn2.textContent='📸 MODO CAPTURA LIMPIO (oculta botones)';
+      btn2.style.cssText='width:100%;background:#fff;color:#000;font-weight:bold;padding:10px;border-radius:8px;border:2px solid #000;margin-top:8px;font-size:12px;';
+      btn2.onclick=function(){
+        // Oculta botones para que la captura salga limpia
+        document.querySelectorAll('button').forEach(function(b){ if(b.id!=='btnSalirCaptura') b.style.display='none'; });
+        var salir=document.createElement('button');
+        salir.id='btnSalirCaptura';
+        salir.textContent='❌ SALIR DE MODO CAPTURA';
+        salir.style.cssText='position:fixed;top:10px;right:10px;z-index:9999;background:#dc2626;color:#fff;padding:10px;border-radius:8px;font-weight:bold;';
+        salir.onclick=function(){ location.reload(); };
+        document.body.appendChild(salir);
+        alert('📸 Ahora toma tu captura, el reporte está limpio sin botones. Luego dale a SALIR DE MODO CAPTURA.');
+      };
+      cont.appendChild(btn2);
+    }
+  }catch(e){ console.log(e); }
+
+  // 3. FIX REGRESO A 12/8: Guardar TODO junto, no por separado
+  try{
+    // Cortar el listener viejo de Unidades que te regresaba a 12/8
+    if(typeof firebase!=='undefined' && firebase.apps.length){
+      try{ firebase.database().ref('lima_sur/hc/unidadesCD').off(); }catch(e){}
+      // Ahora el guardado principal ya incluye CD/Cochera, no lo borra
+      var refHC2=firebase.database().ref('lima_sur/hc');
+      // Sobreescribir la función de guardado para que incluya CD
+      window.guardarTodoJunto=function(){
+        var plan=[], real=[];
+        document.querySelectorAll('.hc-plan').forEach(function(e){ plan.push(parseInt(e.value)||0); });
+        document.querySelectorAll('.hc-real').forEach(function(e){ real.push(parseInt(e.value)||0); });
+        var g=function(id){ var e=document.getElementById(id); return e?e.value:''; };
+        var data={planificado:plan, real:real, t1:g('hcT1'), t2:g('hcT2'), ut1:g('hcUT1'), ut2:g('hcUT2'), h1:g('hcHora1'), h2:g('hcHora2'), h3:g('hcHora3'), obs:g('hcObs'), cd:g('hcUT_CD'), cochera:g('hcUT_Cochera'), fecha:new Date().toLocaleDateString('es-PE')};
+        refHC2.set(data).then(function(){
+          var e=document.getElementById('hcEstado'); if(e) e.textContent='✅ Guardado todo junto - ya no vuelve a 12/8';
+        });
+      };
+      // Cuando cambias CD/Cochera, guardar todo junto
+      document.addEventListener('change',function(e){
+        if(e.target.id==='hcUT_CD' || e.target.id==='hcUT_Cochera'){
+          if(window.guardarTodoJunto) window.guardarTodoJunto();
+        }
+      });
+      // Botón verde de Guardar ahora también guarda todo junto
+      var btnGuardar=document.getElementById('btnGuardarTodo');
+      if(btnGuardar){ btnGuardar.onclick=function(){ if(window.guardarTodoJunto) window.guardarTodoJunto(); alert('✅ Guardado todo junto'); }; }
+    }
+  }catch(e){ console.log(e); }
+})();
+</script>
 </body>
 </html>
