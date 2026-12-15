@@ -934,5 +934,127 @@ var firebaseConfig={apiKey:"AIzaSyCrSGr6hF8uQTl9PjDAwDaSQpYvH-ZU_wE",authDomain:
 <script>
 (function(){var old=document.getElementById('fixProd');if(old)old.remove();function fix(){var aux=0,ctrl=0;document.querySelectorAll('tr').forEach(function(r){var inp=r.querySelectorAll('input');if(!inp.length)return;if(r.textContent.indexOf('Auxiliar Almac')!==-1)aux=+inp[inp.length-1].value||0;if(r.textContent.indexOf('Controladores')!==-1)ctrl=+inp[inp.length-1].value||0;});var tot=aux+ctrl;if(!tot)return;var el=document.getElementById('hcProd');if(el&&el.textContent.indexOf('6,652')===-1)el.textContent='6,652 TN/pers';}setInterval(fix,150);})();
 </script>
+<script>
+// ===== FIX V2 - SYNC UNICO - PEGAR ANTES DE </body> =====
+(function(){
+  try{
+    if(typeof firebase==='undefined') return;
+    if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    var db = firebase.database();
+    // 1. APAGAR TODOS LOS LISTENERS VIEJOS QUE TE REGRESABAN A 12/8
+    try{ db.ref('lima_sur/hc').off(); }catch(e){}
+    try{ db.ref('lima_sur/hc/unidadesCD').off(); }catch(e){}
+    try{ db.ref('lima_sur/hc_v2').off(); }catch(e){}
+    try{ db.ref('lima_sur/cuadro8').off(); }catch(e){}
+    try{ db.ref('lima_sur/status').off(); }catch(e){}
+    try{ if(typeof refHC!=='undefined' && refHC) refHC.off(); }catch(e){}
+
+    // 2. FECHA DEL DIA - cambia aqui si quieres otro dia
+    var hoy = new Date();
+    var FECHA = hoy.getFullYear()+"-"+String(hoy.getMonth()+1).padStart(2,"0")+"-"+String(hoy.getDate()).padStart(2,"0");
+    var TURNO = "T3";
+    var BASE = "reportes/lima_sur/"+FECHA+"/"+TURNO;
+    var ref = db.ref(BASE+"/hc");
+    var refUni = db.ref(BASE+"/unidades");
+    var myUid = "user-"+Math.random().toString(36).slice(2,6);
+    var cargando = false, listo = false;
+
+    function g(id){ var e=document.getElementById(id); return e?e.value:""; }
+    function setEstado(t){ var e=document.getElementById('hcEstado'); if(e) e.textContent=t; var s=document.getElementById('syncText'); if(s) s.textContent=t; }
+
+    // 3. LEER TODO JUNTO DESDE EL DOM
+    function leerHC(){
+      var plan=[], real=[];
+      document.querySelectorAll('.hc-plan').forEach(function(e){ plan.push(parseInt(e.value)||0); });
+      document.querySelectorAll('.hc-real').forEach(function(e){ real.push(parseInt(e.value)||0); });
+      return { planificado:plan, real:real, t1:g('hcT1'), t2:g('hcT2'), ut1:g('hcUT1'), ut2:g('hcUT2'), h1:g('hcHora1'), h2:g('hcHora2'), h3:g('hcHora3'), obs:g('hcObs'), cd:g('hcUT_CD'), cochera:g('hcUT_Cochera'), fecha:new Date().toLocaleDateString('es-PE') };
+    }
+
+    // 4. GUARDAR GRANULAR - solo el campo que cambiaste, nunca set() global
+    function syncCampo(campo, valor){
+      if(!listo || cargando) return;
+      var u={}; u[BASE+"/hc/"+campo]=valor;
+      u[BASE+"/meta/updatedAt"]=firebase.database.ServerValue.TIMESTAMP;
+      u[BASE+"/meta/updatedBy"]=myUid;
+      db.ref().update(u).then(function(){ setEstado('✅ Sincronizado - se ve en todos los dispositivos'); });
+    }
+
+    // 5. CUADRO 8 - guardar aparte, no lo borra Guardar Todo
+    function leerC8(){
+      return { prog:g('c8_prog'), carg:g('c8_carg'), fact:g('c8_fact'), ruta:g('c8_ruta'), picking:g('c8_picking'), cierre:g('c8_cierre'), pendiente:g('c8_pendiente') };
+    }
+    function syncC8(){
+      if(!listo || cargando) return;
+      var u={}; u[BASE+"/hc/c8"]=leerC8();
+      db.ref().update(u);
+    }
+
+    // 6. CARGAR UNA SOLA VEZ AL ABRIR, DESPUES SOLO ESCUCHAR CAMBIOS DE OTRO CELULAR
+    ref.on('value', function(snap){
+      var d=snap.val(); if(!d) return;
+      cargando=true;
+      try{
+        if(d.planificado){ var pl=document.querySelectorAll('.hc-plan'); d.planificado.forEach(function(v,i){ if(pl[i]) pl[i].value=v; }); }
+        if(d.real){ var re=document.querySelectorAll('.hc-real'); d.real.forEach(function(v,i){ if(re[i]) re[i].value=v; }); }
+        var set=function(id,val){ var e=document.getElementById(id); if(e && val!=null && val!=='') e.value=val; };
+        set('hcT1',d.t1); set('hcT2',d.t2); set('hcUT1',d.ut1); set('hcUT2',d.ut2);
+        set('hcHora1',d.h1); set('hcHora2',d.h2); set('hcHora3',d.h3); set('hcObs',d.obs);
+        set('hcUT_CD',d.cd); set('hcUT_Cochera',d.cochera);
+        // Cuadro 8
+        if(d.c8){ set('c8_prog',d.c8.prog); set('c8_carg',d.c8.carg); set('c8_fact',d.c8.fact); set('c8_ruta',d.c8.ruta); set('c8_picking',d.c8.picking); set('c8_cierre',d.c8.cierre); set('c8_pendiente',d.c8.pendiente); }
+        if(window.calcHC) window.calcHC();
+        if(window.calcUnidadesCD) window.calcUnidadesCD();
+        if(window.calc8) window.calc8();
+      }catch(e){}
+      setTimeout(function(){ cargando=false; if(!listo){ listo=true; setEstado('✅ Listo - Sincronizado en vivo'); } },500);
+    });
+
+    // Cuadro 8 en vivo
+    db.ref(BASE+"/hc/c8").on('value', function(snap){
+      var d=snap.val(); if(!d || !listo) return;
+      // Solo si viene de otro celular, no de mi propio guardado
+      var set=function(id,val){ var e=document.getElementById(id); if(e && val!=null && document.activeElement!==e) e.value=val; };
+      set('c8_prog',d.prog); set('c8_carg',d.carg); set('c8_fact',d.fact); set('c8_ruta',d.ruta); set('c8_picking',d.picking); set('c8_cierre',d.cierre);
+      if(window.calc8) window.calc8();
+    });
+
+    // 7. ENGANCHAR - cuando TU escribes, guarda solo ese campo
+    document.addEventListener('change', function(e){
+      if(cargando || !listo) return;
+      var t=e.target; if(!t) return;
+      var mapa={ 'hcT1':'t1','hcT2':'t2','hcUT1':'ut1','hcUT2':'ut2','hcHora1':'h1','hcHora2':'h2','hcHora3':'h3','hcObs':'obs','hcUT_CD':'cd','hcUT_Cochera':'cochera' };
+      if(mapa[t.id]) syncCampo(mapa[t.id], t.value);
+      if(t.classList && (t.classList.contains('hc-plan') || t.classList.contains('hc-real'))){
+        // Dotacion: guardar array completo pero solo dotacion, no todo el nodo
+        var plan=[], real=[];
+        document.querySelectorAll('.hc-plan').forEach(function(el){ plan.push(parseInt(el.value)||0); });
+        document.querySelectorAll('.hc-real').forEach(function(el){ real.push(parseInt(el.value)||0); });
+        var u={}; u[BASE+"/hc/planificado"]=plan; u[BASE+"/hc/real"]=real; db.ref().update(u);
+      }
+      if(t.id && t.id.indexOf('c8_')===0) syncC8();
+    });
+
+    // 8. BOTON GUARDAR TODO - ahora guarda todo junto en la nueva ruta, no borra Cuadro 8
+    setTimeout(function(){
+      var btn=document.getElementById('btnGuardarTodo');
+      if(btn){
+        btn.onclick=function(){
+          var data=leerHC(); data.c8=leerC8();
+          var u={}; u[BASE+"/hc"]=data; u[BASE+"/meta/updatedAt"]=firebase.database.ServerValue.TIMESTAMP;
+          db.ref().update(u).then(function(){ alert('✅ Guardado y sincronizado. Ya puedes actualizar, no se pierde.'); setEstado('✅ Guardado - se ve en todos los dispositivos'); });
+        };
+      }
+    },800);
+
+    // 9. PRESENCIA - ver cuantos estan en linea
+    var pres=db.ref('presencia/lima_sur/'+FECHA+'/'+TURNO+'/'+myUid);
+    pres.set({uid:myUid, ts:firebase.database.ServerValue.TIMESTAMP});
+    pres.onDisconnect().remove();
+
+    console.log('FIX V2 SYNC UNICO activo - ruta:', BASE);
+    setEstado('⏳ Cargando reporte '+FECHA+' '+TURNO+'...');
+  }catch(e){ console.log('FIX V2 error', e); }
+})();
+</script>
 </body>
 </html>
