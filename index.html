@@ -1091,5 +1091,91 @@ var firebaseConfig={apiKey:"AIzaSyCrSGr6hF8uQTl9PjDAwDaSQpYvH-ZU_wE",authDomain:
   console.log('FIX COCHERA PEGADA - Firebase manda');
 })();
 </script>
+<script>
+// FIX AUTOGUARDADO REAL - guarda mientras escribes, sin boton
+(function(){
+  if(typeof firebase==='undefined' || !firebase.apps.length) return;
+  var db = firebase.database();
+  var hoy = new Date();
+  var FECHA = hoy.getFullYear()+"-"+String(hoy.getMonth()+1).padStart(2,"0")+"-"+String(hoy.getDate()).padStart(2,"0");
+  var BASE = "reportes/lima_sur/"+FECHA+"/T3";
+  var timer = null;
+  var escribiendoYo = false;
+
+  function subirCampo(id, campo){
+    var el = document.getElementById(id);
+    if(!el) return;
+    var valor = el.value;
+    // Si es numero, guardar como numero, si no como texto
+    if(id.indexOf('hcUT')===0 || id.indexOf('hcT')===0 || id.indexOf('c8_')===0){
+      // c8_pendiente es texto, no numero
+      if(id!=='c8_pendiente') valor = parseInt(valor)||0;
+    }
+    var u = {};
+    u[BASE+"/hc/"+campo] = valor;
+    u[BASE+"/meta/updatedAt"] = firebase.database.ServerValue.TIMESTAMP;
+    db.ref().update(u).then(function(){
+      var e = document.getElementById('hcEstado');
+      if(e) e.textContent = '✅ Guardado solo - ya se ve en todos los dispositivos';
+      console.log('Auto-guardado:', campo, valor);
+    });
+  }
+
+  // Mapa de tus campos reales
+  var mapa = {
+    'hcUT_CD':'cd', 'hcUT_Cochera':'cochera',
+    'hcT1':'t1', 'hcT2':'t2',
+    'hcUT1':'ut1', 'hcUT2':'ut2',
+    'hcHora1':'h1', 'hcHora2':'h2', 'hcHora3':'h3',
+    'hcObs':'obs',
+    'c8_prog':'c8/prog', 'c8_carg':'c8/carg', 'c8_fact':'c8/fact',
+    'c8_ruta':'c8/ruta', 'c8_picking':'c8/picking', 'c8_cierre':'c8/cierre'
+  };
+
+  // 1. Guardar MIENTRAS escribes (input) con 800ms de espera
+  Object.keys(mapa).forEach(function(id){
+    var el = document.getElementById(id);
+    if(!el) return;
+    el.addEventListener('input', function(){
+      clearTimeout(timer);
+      timer = setTimeout(function(){
+        subirCampo(id, mapa[id]);
+        // Si es Cochera, tambien actualizar pendiente
+        if(id==='hcUT_Cochera'){
+          var v = parseInt(el.value)||0;
+          var txt = v===0 ? 'Sin pendientes. Todas las UT en CD.' : 'FALTAN LLEGAR '+v+' UT AL CD (Observación - UT en cochera)';
+          var p = document.getElementById('c8_pendiente');
+          if(p) p.value = txt;
+          var u2 = {}; u2[BASE+"/hc/c8/pendiente"] = txt;
+          db.ref().update(u2);
+        }
+        if(window.calcHC) window.calcHC();
+        if(window.calc8) window.calc8();
+      }, 800);
+    });
+    // 2. Tambien guardar cuando sales de la cajita (change)
+    el.addEventListener('change', function(){
+      clearTimeout(timer);
+      subirCampo(id, mapa[id]);
+    });
+  });
+
+  // 3. Dotación - tambien auto-guardado mientras escribes
+  document.querySelectorAll('.hc-plan, .hc-real').forEach(function(el){
+    el.addEventListener('input', function(){
+      clearTimeout(timer);
+      timer = setTimeout(function(){
+        var plan=[], real=[];
+        document.querySelectorAll('.hc-plan').forEach(function(x){ plan.push(parseInt(x.value)||0); });
+        document.querySelectorAll('.hc-real').forEach(function(x){ real.push(parseInt(x.value)||0); });
+        var u={}; u[BASE+"/hc/planificado"]=plan; u[BASE+"/hc/real"]=real;
+        db.ref().update(u);
+      }, 800);
+    });
+  });
+
+  console.log('AUTOGUARDADO EN VIVO ACTIVO - ya no necesitas el boton');
+})();
+</script>
 </body>
 </html>
