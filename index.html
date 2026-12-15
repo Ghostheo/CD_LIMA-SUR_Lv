@@ -1056,5 +1056,40 @@ var firebaseConfig={apiKey:"AIzaSyCrSGr6hF8uQTl9PjDAwDaSQpYvH-ZU_wE",authDomain:
   }catch(e){ console.log('FIX V2 error', e); }
 })();
 </script>
+<script>
+// FIX COCHERA PEGADA - Firebase manda, no el value="5" del HTML
+(function(){
+  // 1. Quitar el value por defecto que te regresa a 5
+  var co = document.getElementById('hcUT_Cochera');
+  var cd = document.getElementById('hcUT_CD');
+  if(co) co.removeAttribute('value');
+  if(cd) cd.removeAttribute('value');
+
+  // 2. Bloquear guardado los primeros 3 segundos al abrir
+  // Para que no suba el 5 viejo antes de que cargue lo real de Firebase
+  window._bloquearGuardar = true;
+  setTimeout(function(){ window._bloquearGuardar = false; console.log('Ya puedes editar, Firebase ya cargó'); }, 3000);
+
+  // 3. Cortar el setInterval viejo que re-subia el 5
+  // Matamos la función vieja que hacia set() cada 1 seg
+  if(window.calcUnidadesCD){
+    var viejo = window.calcUnidadesCD;
+    window.calcUnidadesCD = function(){
+      // Solo calcula, NO guarda en Firebase
+      try{
+        var c = parseInt(document.getElementById('hcUT_CD').value)||0;
+        var o = parseInt(document.getElementById('hcUT_Cochera').value)||0;
+        var tot = c+o;
+        var g=function(id){return document.getElementById(id);};
+        if(g('hcUT_TotalCD')) g('hcUT_TotalCD').textContent=tot+' UT';
+        if(g('hcUT_TotalCD_Txt')) g('hcUT_TotalCD_Txt').textContent=tot+' UT';
+        if(g('hcUT_CD_Txt')) g('hcUT_CD_Txt').textContent=c+' UT';
+        if(g('hcUT_Cochera_Txt')) g('hcUT_Cochera_Txt').textContent=o+' UT';
+      }catch(e){}
+    };
+  }
+  console.log('FIX COCHERA PEGADA - Firebase manda');
+})();
+</script>
 </body>
 </html>
