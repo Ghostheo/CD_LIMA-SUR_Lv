@@ -1,1181 +1,821 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Status CD LIMA SUR</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<style>body{font-family:Inter,sans-serif;background:#f1f5f9}.th-yellow{background:#facc15;color:#000;font-size:10px;padding:8px 4px;white-space:nowrap;border:1px solid #000;font-weight:bold}.th-black{background:#000;color:#fff;font-size:10px;padding:6px;border:1px solid #000;text-align:center}.td{font-size:11px;padding:6px;border:1px solid #000;white-space:nowrap;background:#fff}button{cursor:pointer}input{outline:none}</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Status CD LIMA SUR - Control Operativo & DEPRODECA</title>
+  <script src="https://sheetjs.com"></script>
+  <script src="https://gstatic.com"></script>
+  <script src="https://gstatic.com"></script>
+  <style>
+    :root {
+      --primary: #0f2942; --primary-light: #1c456e; --accent: #00a86b;
+      --accent-hover: #008f5b; --warning: #f59e0b; --danger: #dc2626;
+      --bg: #f1f5f9; --card: #ffffff; --border: #cbd5e1; --text: #1e293b; --muted: #64748b;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-size: 13.5px; }
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      color: #fff; padding: 14px 24px; display: flex; flex-wrap: wrap;
+      justify-content: space-between; align-items: center; gap: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .brand h1 { margin: 0; font-size: 20px; letter-spacing: 0.5px; }
+    .brand small { color: #cbd5e1; font-size: 12px; }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .sync-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.15); padding: 5px 12px; border-radius: 20px;
+      font-size: 12px; font-weight: 600;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; display: inline-block; }
+    .dot.saving { background: #f59e0b; animation: pulse 1s infinite; }
+    .dot.offline { background: #ef4444; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    button {
+      border: none; border-radius: 6px; padding: 8px 13px; font-weight: 600;
+      cursor: pointer; font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-success { background: var(--accent); color: #fff; }
+    .btn-success:hover { background: var(--accent-hover); }
+    .btn-warning { background: var(--warning); color: #111; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-dark { background: #0f172a; color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+
+    .container { max-width: 1440px; margin: 16px auto; padding: 0 16px; }
+    .summary-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+      gap: 10px; margin-bottom: 14px;
+    }
+    .mini-stat {
+      background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px; text-align: center;
+    }
+    .mini-stat span { display: block; font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .mini-stat strong { font-size: 20px; color: var(--primary); }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0;
+    }
+    .card-header h2 { margin: 0; font-size: 16px; color: var(--primary); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 7px 9px; border: 1px solid #e2e8f0; text-align: center; }
+    th { background: #f8fafc; color: var(--primary); font-weight: 700; white-space: nowrap; }
+    tr.total-row td { background: var(--primary); color: #fff; font-weight: 700; }
+
+    input[type="text"], input[type="number"], input[type="time"], input[type="date"], select, textarea {
+      padding: 5px 8px; border: 1px solid #94a3b8; border-radius: 5px;
+      font-size: 12.5px; background: #eff6ff; color: #0f172a; font-weight: 600;
+    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #2563eb; background: #fff; }
+    .table-input { width: 82px; text-align: center; }
+
+    /* MODAL ADMIN */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.8);
+      z-index: 1000; overflow-y: auto; padding: 12px;
+    }
+    .modal-backdrop.active { display: block; }
+    .modal-box {
+      max-width: 1400px; margin: 0 auto; background: #f8fafc; border-radius: 12px;
+      overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.35);
+    }
+    .modal-topbar {
+      background: #0f172a; color: #fff; padding: 12px 20px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .module-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .module-tab { background: #1e293b; color: #cbd5e1; padding: 8px 14px; border-radius: 6px; font-weight: 700; }
+    .module-tab.active { background: #2563eb; color: #fff; }
+
+    /* REPORTE DEPRODECA */
+    .rep-banner {
+      background: linear-gradient(135deg, #0b2545, #134074);
+      color: #fff; padding: 14px 18px; border-radius: 10px; margin-bottom: 14px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .rep-banner h2 { margin: 0 0 6px 0; font-size: 18px; }
+    .rep-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12.5px; }
+    .rep-controls input, .rep-controls select { background: #fff; border: none; }
+
+    .kpi-grid-5 {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 10px; margin-bottom: 14px;
+    }
+    .kpi-card {
+      background: #fff; border: 1px solid var(--border); border-top: 4px solid var(--primary);
+      border-radius: 8px; padding: 10px 12px; text-align: center;
+    }
+    .kpi-card.green { border-top-color: var(--accent); }
+    .kpi-card.blue { border-top-color: #2563eb; }
+    .kpi-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .kpi-val { font-size: 22px; font-weight: 800; color: var(--primary); margin: 3px 0; }
+    .kpi-card.green .kpi-val { color: var(--accent); }
+    .kpi-sub { font-size: 11px; color: var(--muted); }
+
+    .rep-columns { display: grid; grid-template-columns: 1.05fr 1fr; gap: 14px; }
+    @media (max-width: 960px) { .rep-columns { grid-template-columns: 1fr; } }
+
+    .sec-box {
+      background: #fff; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; margin-bottom: 12px;
+    }
+    .sec-title {
+      font-size: 13px; font-weight: 800; color: var(--primary);
+      border-bottom: 2px solid #e2e8f0; padding-bottom: 6px; margin: 0 0 10px 0;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .badge-ok { background: #dcfce7; color: #166534; padding: 3px 8px; border-radius: 12px; font-weight: 700; font-size: 11px; }
+    .badge-warn { background: #fee2e2; color: #991b1b; padding: 3px 8px; border-radius: 12px; font-weight: 700; font-size: 11px; }
+
+    .action-bar {
+      background: #fff; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+    }
+    footer { text-align: center; padding: 14px; color: var(--muted); font-size: 12px; font-weight: 600; }
+
+    /* MODO CAPTURA LIMPIO */
+    body.clean-capture .no-capture { display: none !important; }
+    body.clean-capture input, body.clean-capture select, body.clean-capture textarea {
+      border: none !important; background: transparent !important; appearance: none;
+      padding: 2px !important; color: inherit !important;
+    }
+    body.clean-capture .rep-controls input, body.clean-capture .rep-controls select { color: #fff !important; font-weight: 700; }
+  </style>
 </head>
-<body class="p-3">
-<div class="bg-white rounded-xl shadow p-4 mb-3 border-2 border-black flex justify-between items-start"><div><div style="color:#0a4a8a;font-weight:900;font-size:20px;">Lav<span style="color:#e11d48">o</span>ro</div><h1 class="text-[18px] font-bold mt-1">Status CD LIMA SUR</h1><p id="fechaHeader" class="text-[11px] text-gray-500">Lunes 14 de Diciembre 2026</p><p class="text-[11px] text-green-700 mt-1">● En línea - Actualizado</p></div><div class="flex gap-2"><button type="button" onclick="document.getElementById('modalPass').style.display='flex'" class="bg-white border-2 border-black rounded-xl px-4 py-2 text-[12px] font-bold">🔒 ADMIN DASHBOARD</button><button type="button" onclick="guardarDia()" class="bg-green-600 text-white border-2 border-black rounded-xl px-4 py-2 text-[12px] font-bold">📥 GUARDAR DÍA → DATA</button></div></div>
-<div class="bg-white rounded-xl shadow p-4 mb-3 border-2 border-black"><p class="text-[10px] tracking-widest text-gray-500 mb-2">POR TIPO</p><div class="grid grid-cols-4 gap-2 mb-4"><div class="bg-blue-50 rounded-lg p-3 text-center border"><div class="text-[9px] text-blue-600">RECEPCIÓN</div><div id="cRecep" class="text-xl text-blue-700">1</div></div><div class="bg-green-50 rounded-lg p-3 text-center border"><div class="text-[9px] text-green-700">DESPACHO</div><div id="cDesp" class="text-xl text-green-700">0</div></div><div class="bg-yellow-100 rounded-lg p-3 text-center border"><div class="text-[9px] text-yellow-700">TRASLADO</div><div id="cTras" class="text-xl text-yellow-700">0</div></div><div class="bg-purple-100 rounded-lg p-3 text-center border"><div class="text-[9px] text-purple-700">RECE/DESP</div><div id="cReceDesp" class="text-xl text-purple-700">0</div></div></div><p class="text-[10px] tracking-widest text-gray-500 mb-2">POR ESTATUS</p><div class="grid grid-cols-4 gap-2"><div class="bg-black text-white rounded-lg p-3 text-center border-2 border-black"><div class="text-[8px]">TOTAL</div><div id="cTotal" class="text-xl">1</div></div><div class="bg-red-600 text-white rounded-lg p-3 text-center border-2 border-black"><div class="text-[8px]">PENDIENTE</div><div id="cPend" class="text-xl">0</div></div><div class="bg-red-100 rounded-lg p-3 text-center border-2 border-black"><div class="text-[8px] text-red-700">EN PROCESO</div><div id="cProc" class="text-xl text-red-600">0</div></div><div class="bg-orange-500 text-white rounded-lg p-3 text-center border-2 border-black"><div class="text-[8px]">PEND. FACTURA</div><div id="cPendFact" class="text-xl">0</div></div><div class="bg-green-100 rounded-lg p-3 text-center border-2 border-black"><div class="text-[8px] text-green-700">CARGADO/FACT.</div><div id="cCarg" class="text-xl text-green-700">0</div></div><div class="bg-green-700 text-white rounded-lg p-3 text-center border-2 border-black"><div class="text-[8px]">ATENDIDO</div><div id="cAtend" class="text-xl">1</div></div><div class="bg-gray-200 rounded-lg p-3 text-center border-2 border-black"><div class="text-[8px] text-gray-700">NO EN CD</div><div id="cNoCD" class="text-xl">0</div></div><div class="bg-sky-500 text-white rounded-lg p-3 text-center border-2 border-black"><div class="text-[8px]">PERNOCTANDO</div><div id="cPernoc" class="text-xl">0</div></div></div></div>
-<div class="bg-white rounded-xl shadow p-3 border-2 border-black"><div class="flex justify-between items-center mb-3 flex-wrap gap-2"><h2 class="font-bold text-[11px]">PANEL DE CONTROL DE UNIDADES</h2><div class="flex gap-2"><input id="buscador" placeholder="Buscar por placa..." class="border border-gray-300 text-[11px] px-3 py-2 rounded w-[220px]"><button type="button" onclick="if(confirm('¿Limpiar?')){document.getElementById('tbodyPrincipal').innerHTML='';}" class="bg-red-600 text-white text-[11px] px-4 py-2 rounded font-bold border border-black">LIMPIAR</button><button type="button" onclick="document.getElementById('modalAgregar').style.display='flex'" class="bg-blue-700 text-white text-[11px] px-4 py-2 rounded font-bold border border-black">+ Agregar Unidad</button><button type="button" onclick="exportarExcel()" class="bg-green-700 text-white text-[11px] px-4 py-2 rounded font-bold border border-black">Exportar a Excel</button></div></div><div class="overflow-x-auto max-h-[520px] border-2 border-black"><table class="w-full"><thead><tr><th class="th-yellow">P</th><th class="th-yellow">TRANSPORTE</th><th class="th-yellow">PLACA</th><th class="th-yellow">PL. TRACTO</th><th class="th-yellow">PL. CARRETA</th><th class="th-yellow">N° PALLETS</th><th class="th-yellow">TIPO DE PRODUCTO</th><th class="th-yellow">PROCEDENCIA</th><th class="th-yellow">TIPO</th><th class="th-yellow">HORA LLEGADA</th><th class="th-yellow">INICIO</th><th class="th-yellow">FIN</th><th class="th-yellow">VERIF</th><th class="th-yellow">SALIDA</th><th class="th-yellow">INGRESO</th><th class="th-yellow">ESTATUS</th><th class="th-yellow">ACCION</th><th class="th-yellow">TAT</th></tr></thead><tbody id="tbodyPrincipal"><tr><td class="td">1</td><td class="td">14319153</td><td class="td font-bold">A1Q159/DV1943</td><td class="td">A1Q159</td><td class="td">DV1943</td><td class="td">31</td><td class="td">ABARROTES</td><td class="td">HUACHIPA</td><td class="td">Recepción</td><td class="td">09:40</td><td class="td">10:47</td><td class="td">11:20</td><td class="td">11:30</td><td class="td">12:00</td><td class="td">12:10</td><td class="td" style="background:#166534;color:#fff;font-weight:bold;text-align:center;">ATENDIDO</td><td class="td"><button type="button" onclick="this.closest('tr').remove()" class="bg-red-600 text-white text-[9px] px-2 py-1 rounded border border-black">Eliminar</button></td><td class="td">02:20</td></tr></tbody></table></div></div>
-<div id="modalAgregar" style="display:none;" class="fixed inset-0 flex items-center justify-center p-4 z-50"><div style="position:absolute;inset:0;background:rgba(0,0,0,.6)" onclick="document.getElementById('modalAgregar').style.display='none'"></div><div class="bg-white rounded-xl max-w-3xl w-full p-5 max-h-[90vh] overflow-y-auto border-2 border-black relative"><div class="flex justify-between mb-4"><h3 class="font-black">+ AGREGAR UNIDAD</h3><button type="button" onclick="document.getElementById('modalAgregar').style.display='none'" class="bg-black text-white px-3 py-1 rounded">X</button></div><div class="grid grid-cols-2 gap-2 text-[12px]"><input id="fTransporte" placeholder="N° Transporte" class="border p-2"><input id="fTracto" placeholder="PL. TRACTO" class="border p-2"><input id="fCarreta" placeholder="PL. CARRETA" class="border p-2"><input id="fPallets" type="number" placeholder="N° Pallets" class="border p-2"><select id="fTipoProd" class="border p-2"><option>ABARROTES</option><option>BEBIDAS</option><option>OTROS</option></select><select id="fProc" class="border p-2"><option>HUACHIPA</option><option>LIMA SUR</option><option>OTRO</option></select><select id="fTipo" class="border p-2"><option>Recepción</option><option>Despacho</option><option>Traslado</option><option>Rece/Desp</option></select><input id="fGarita" type="time" class="border p-2"><input id="fInicio" type="time" class="border p-2"><input id="fFin" type="time" class="border p-2"><input id="fVerif" type="time" class="border p-2"><input id="fSalida" type="time" class="border p-2"><input id="fIngreso" type="time" class="border p-2"><select id="fStatus" class="border p-2"><option>PENDIENTE</option><option>EN PROCESO</option><option>PEND. FACTURA</option><option>CARGADO/FACT.</option><option>ATENDIDO</option><option>NO EN CD</option><option>PERNOCTANDO</option></select></div><button type="button" onclick="guardarNuevaUnidad()" class="mt-5 bg-blue-700 text-white w-full py-3 rounded-xl font-black border border-black">GUARDAR</button></div></div>
-<div id="modalAdmin" style="display:none;" class="fixed inset-0 z-50 p-2 overflow-y-auto"><div style="position:fixed;inset:0;background:rgba(0,0,0,.6)"></div><div class="bg-white rounded-xl max-w-[1600px] mx-auto p-3 border-2 border-black relative"><div class="flex justify-between items-center mb-3"><h2 class="font-black text-[13px] border border-black px-2 bg-white">ADMIN DASHBOARD</h2><button type="button" onclick="document.getElementById('modalAdmin').style.display='none'" class="bg-black text-white px-4 py-1 rounded border border-black">X Cerrar</button></div>
-<div class="flex gap-1 mb-3 flex-wrap">
-<button type="button" onclick="document.getElementById('ventanaData').style.display='block';document.getElementById('ventanaTatDiario').style.display='none';document.getElementById('ventanaPromCiclo').style.display='none';document.getElementById('ventanaHC').style.display='none'" class="bg-[#0a3a8a] text-white px-4 py-2 text-[12px] font-bold border border-black">1. DATA (MADRE)</button>
-<button type="button" onclick="document.getElementById('ventanaData').style.display='none';document.getElementById('ventanaTatDiario').style.display='block';document.getElementById('ventanaPromCiclo').style.display='none';document.getElementById('ventanaHC').style.display='none'" class="bg-gray-200 px-4 py-2 text-[12px] font-bold border border-black">2. TAT DIARIO</button>
-<button type="button" onclick="document.getElementById('ventanaData').style.display='none';document.getElementById('ventanaTatDiario').style.display='none';document.getElementById('ventanaPromCiclo').style.display='block';document.getElementById('ventanaHC').style.display='none';cargarGraficos()" class="bg-gray-200 px-4 py-2 text-[12px] font-bold border border-black">3. PROM TAT CICLO</button>
-<button type="button" onclick="document.getElementById('ventanaData').style.display='none';document.getElementById('ventanaTatDiario').style.display='none';document.getElementById('ventanaPromCiclo').style.display='none';document.getElementById('ventanaHC').style.display='block';calcHC()" class="bg-gray-200 px-4 py-2 text-[12px] font-bold border border-black">4. HC</button>
-<button type="button" onclick="if(confirm('¿BORRAR DATA?')){localStorage.removeItem('DATA_MADRE');localStorage.removeItem('historicoTAT');alert('Borrado');}" class="bg-red-600 text-white px-3 py-2 text-[10px] font-bold border border-black ml-auto">BORRAR TODO DATA</button>
-</div>
-<div id="ventanaData" class="border-2 border-black bg-white"><div class="bg-black text-white text-center font-bold py-1 text-[11px]">1. DATA MADRE</div><div class="overflow-auto max-h-[500px]"><table class="w-full text-[10px]"><thead><tr><th class="th-black">FECHA</th><th class="th-black">TRANSPORTE</th><th class="th-black">PLACA</th><th class="th-black">TRACTO</th><th class="th-black">CARRETA</th><th class="th-black">TIPO</th><th class="th-black">PALLETS</th><th class="th-black">GARITA</th><th class="th-black">INICIO</th><th class="th-black">SALIDA</th><th class="th-black">TAT</th></tr></thead><tbody id="tbodyData"><tr><td colspan="11" class="text-center text-gray-400 p-3">Guarda un día para ver DATA aquí</td></tr></tbody></table></div></div>
-<div id="ventanaTatDiario" style="display:none;" class="border-2 border-black bg-white"><div class="flex justify-between bg-[#8ea9db] border border-black p-2"><div class="font-bold text-[12px] text-center w-full">2. TAT DIARIO - <span id="fechaHoy"></span></div><div class="bg-yellow-200 border border-black text-[10px] px-2 py-1 font-bold">META 01:10:00</div></div><div class="p-3 text-[12px]">Se calcula al guardar el día.</div><div class="border-2 border-black p-2 bg-white"><canvas id="chartTatDiario"></canvas><div id="promDiario" class="mt-2 text-[11px] font-bold bg-yellow-100 p-2 rounded border border-black"></div></div></div>
-<div id="ventanaPromCiclo" style="display:none;" class="border-2 border-black bg-white"><div class="bg-[#0a3a8a] text-white text-center font-bold py-2 text-[12px] border border-black">3. PROM TAT CICLO</div><div class="grid md:grid-cols-3 gap-4 p-2"><div class="md:col-span-1 overflow-auto max-h-[400px] border-2 border-black"><table class="w-full text-[10px]"><thead><tr><th class="p-1 border border-black bg-gray-100">FECHA</th><th class="p-1 border border-black bg-gray-100">Prom. INGRESO</th><th class="p-1 border border-black bg-gray-100">Prom. INICIO</th><th class="p-1 border border-black bg-gray-100">Prom. SALIDA</th><th class="p-1 border border-black bg-gray-100">Prom. TAT</th></tr></thead><tbody id="tbodyPromSemanal"></tbody></table></div><div class="md:col-span-2 border-2 border-black p-2 bg-white"><canvas id="chartPromSemanal"></canvas></div></div></div>
-<div id="ventanaHC" style="display:none;" class="border-2 border-black bg-[#eef2f5] p-3">
-<div class="bg-[#1a3a5c] text-white text-center font-black py-3 text-[20px] rounded-lg border border-black">REPORTE DE OPERACIONES LAVORO - DEPRODECA T3</div>
-<div class="text-center text-[12px] py-2">Operación Logística • Resumen de Turno • Fecha: <b id="hcFecha">14/12/2026</b> • Hora: <b id="hcHora">03:00:00 a.m.</b> • <span class="text-green-700 font-bold">● Sincronizado Firebase</span> • <span id="hcEstado" class="text-[11px] text-green-700"></span></div>
-<div class="grid grid-cols-4 gap-2 mb-3">
-<div class="text-center bg-[#eafaf1] border-2 border-green-500 rounded-lg p-3"><div class="text-[11px]">% Cumplimiento:</div><div id="hcCumplimientoTotal" class="text-[28px] font-black text-green-600">107%</div><div class="text-[10px] text-gray-500">Meta: 100%</div></div>
-<div class="text-center bg-white rounded-lg p-3 border"><div class="text-[11px]">Tasa Asistencia:</div><div id="hcAsistencia" class="text-[28px] font-black text-[#1a3a5c]">100%</div></div>
-<div class="text-center bg-white rounded-lg p-3 border"><div class="text-[11px]">Tasa de Faltas:</div><div id="hcFaltas" class="text-[28px] font-black text-[#1a3a5c]">0%</div></div>
-<div class="text-center bg-white rounded-lg p-3 border"><div class="text-[11px]">Productividad:</div><div id="hcProd" class="text-[28px] font-black text-[#1a3a5c]">5,322 t/pers</div></div>
-</div>
-<div class="grid md:grid-cols-2 gap-3">
-<div class="bg-white rounded-lg p-3 border-2 border-black">
-<b class="text-[13px]">1. DOTACIÓN DE PERSONAL</b>
-<table class="w-full text-[12px] mt-2" id="hcTabla"><thead><tr class="bg-gray-100"><th class="p-2 border border-black text-left">Cargo</th><th class="p-2 border border-black">Planificado</th><th class="p-2 border border-black">Real (A)</th><th class="p-2 border border-black">Dif.</th><th class="p-2 border border-black">% Cumpl.</th></tr></thead><tbody>
-<tr><td class="p-2 border">Supervisor SSOMA</td><td class="p-2 border text-center"><input oninput="calcHC()" onchange="calcHC()" class="hc-plan w-14 border-2 border-black text-center font-bold" type="number" value="1"></td><td class="p-2 border text-center"><input oninput="calcHC()" onchange="calcHC()" class="hc-real w-14 border-2 border-black text-center font-bold" type="number" value="1"></td><td class="p-2 border text-center hc-dif">0</td><td class="p-2 border text-center hc-pct">100%</td></tr>
-<tr><td class="p-2 border">Supervisor Operación</td><td class="p-2 border text-center"><input oninput="calcHC()" onchange="calcHC()" class="hc-plan w-14 border-2 border-black text-center font-bold" type="number" value="1"></td><td class="p-2 border text-center"><input oninput="calcHC()" onchange="calcHC()" class="hc-real w-14 border-2 border-black text-center font-bold" type="number" value="1"></td><td class="p-2 border text-center hc-dif">0</td><td class="p-2 border text-center hc-pct">100%</td></tr>
-<tr><td class="p-2 border">Almacenero</td><td class="p-2 border text-center"><input oninput="calcHC()" onchange="calcHC()" class="hc-plan w-14 border-2 border-black text-center font-bold" type="number" value="1"></td><td class="p-2 border text-center"><input oninput="calcHC()" onchange="calcHC()" class="hc-real w-14 border-2 border-black text-center font-bold" type="number" value="1"></td><td class="p-2 border text-center hc-dif">0</td><td class="p-2 border text-center hc-pct">100%</td></tr>
-<tr><td class="p-2 border">Facturador</td><td class="p-2 border text-center"><input oninput="calcHC()" onchange="calcHC()" class="hc-plan w-14 border-2 border-black text-center font-bold" type="number" value="1"></td><td class="p-2 border text-center"><input oninput="calcHC()" onchange="calcHC()" class="hc-real w-14 border-2 border-black text-center font-bold" type="number" value="1"></td><td class="p-2 border text-center hc-dif">0</td><td class="p-2 border text-center hc-pct">100%</td></tr>
-<tr><td class="p-2 border">Montacarguistas</td><td class="p-2 border text-center"><input oninput="calcHC()" onchange="calcHC()" class="hc-plan w-14 border-2 border-black text-center font-bold" type="number" value="2"></td><td class="p-2 border text-center"><input oninput="calcHC()" onchange="calcHC()" class="hc-real w-14 border-2 border-black text-center font-bold" type="number" value="2"></td><td class="p-2 border text-center hc-dif">0</td><td class="p-2 border text-center hc-pct">100%</td></tr>
-<tr><td class="p-2 border">Controladores</td><td class="p-2 border text-center"><input oninput="calcHC()" onchange="calcHC()" class="hc-plan w-14 border-2 border-black text-center font-bold" type="number" value="4"></td><td class="p-2 border text-center"><input oninput="calcHC()" onchange="calcHC()" class="hc-real w-14 border-2 border-black text-center font-bold" type="number" value="4"></td><td class="p-2 border text-center hc-dif">0</td><td class="p-2 border text-center hc-pct">100%</td></tr>
-<tr><td class="p-2 border">Auxiliar Almacén</td><td class="p-2 border text-center"><input oninput="calcHC()" onchange="calcHC()" class="hc-plan w-14 border-2 border-black text-center font-bold" type="number" value="18"></td><td class="p-2 border text-center"><input oninput="calcHC()" onchange="calcHC()" class="hc-real w-14 border-2 border-black text-center font-bold" type="number" value="20"></td><td class="p-2 border text-center hc-dif">+2</td><td class="p-2 border text-center hc-pct">111%</td></tr>
-<tr class="bg-[#1a3a5c] text-white font-bold"><td class="p-2 border">Total</td><td class="p-2 border text-center" id="hcTotalPlan">28</td><td class="p-2 border text-center" id="hcTotalReal">30</td><td class="p-2 border text-center" id="hcTotalDif">+2</td><td class="p-2 border text-center" id="hcTotalPct">107%</td></tr>
-</tbody></table>
-<div style="margin-top:12px; background:white; border-radius:8px; padding:8px; border:1px solid #000;"><div style="text-align:center; font-size:11px; font-weight:bold;">📊 COMPARATIVO PLANIFICADO vs REAL</div><div style="text-align:center; font-size:11px;"><span style="display:inline-block; width:10px; height:10px; background:#1a3a5c;"></span> Planificado &nbsp; <span style="display:inline-block; width:10px; height:10px; background:#1a8a9a;"></span> Real (A)</div><canvas id="hcChart" height="150"></canvas></div>
-<button type="button" onclick="calcHC()" class="mt-2 bg-[#1a3a5c] text-white px-3 py-2 rounded text-[11px] font-bold w-full">🔄 RECALCULAR AHORA</button>
-</div>
-<div class="flex flex-col gap-3">
-<div class="bg-white rounded-lg p-3 border-2 border-black"><b class="text-[13px]">2. TONELADAS ATENDIDAS</b><table class="w-full text-[12px] mt-2"><tr class="bg-gray-100"><td class="p-2 border border-black">Giros</td><td class="p-2 border border-black text-center">Toneladas</td><td class="p-2 border border-black text-center">% Total</td></tr><tr><td class="p-2 border">T1 Vertical</td><td class="p-2 border text-center"><input oninput="calcHC()" id="hcT1" type="number" value="0" class="w-24 border-2 border-black text-center font-bold py-1"></td><td id="hcT1Pct" class="p-2 border text-center">0%</td></tr><tr><td class="p-2 border">T2 Horizontal</td><td class="p-2 border text-center"><input oninput="calcHC()" id="hcT2" type="number" value="159651" class="w-24 border-2 border-black text-center font-bold py-1"></td><td id="hcT2Pct" class="p-2 border text-center">100%</td></tr><tr class="bg-gray-100 font-bold"><td class="p-2 border">Total</td><td id="hcTotalTon" class="p-2 border text-center">159,651</td><td class="p-2 border text-center">100%</td></tr></table><div class="text-center mt-3 bg-[#eafaf1] border border-green-500 rounded-full py-2 text-[13px]">🟢 Total Atendido: <b id="hcTotalTon2">159,651 TN</b></div></div>
-<div class="bg-white rounded-lg p-3 border-2 border-black"><b class="text-[13px]">3. TRANSPORTES ATENDIDOS</b><table class="w-full text-[12px] mt-2"><tr class="bg-gray-100"><td class="p-2 border border-black">UT</td><td class="p-2 border border-black text-center">UT Programadas</td><td class="p-2 border border-black text-center">Ton / UT</td></tr><tr><td class="p-2 border">T1 Vertical</td><td class="p-2 border text-center"><input oninput="calcHC()" id="hcUT1" type="number" value="0" class="w-20 border-2 border-black text-center font-bold py-1"></td><td id="hcUT1Ton" class="p-2 border text-center">0</td></tr><tr><td class="p-2 border">T2 Horizontal</td><td class="p-2 border text-center"><input oninput="calcHC()" id="hcUT2" type="number" value="55" class="w-20 border-2 border-black text-center font-bold py-1"></td><td id="hcUT2Ton" class="p-2 border text-center">2,903</td></tr><tr class="bg-gray-100 font-bold"><td class="p-2 border">Total</td><td id="hcTotalUT" class="p-2 border text-center">55 UT</td><td id="hcTonPorUT" class="p-2 border text-center">2,903</td></tr></table></div>
-<div class="bg-white rounded-lg p-3 border-2 border-black"><b class="text-[13px]">4. PROGRAMACIONES Y HORARIOS</b><table class="w-full text-[12px] mt-2"><tr class="bg-gray-100"><td class="p-2 border border-black">Tipo</td><td class="p-2 border border-black text-center">Horario</td><td class="p-2 border border-black text-center">Estado</td></tr><tr><td class="p-2 border">Planificación</td><td class="p-2 border text-center"><input oninput="calcHC()" id="hcHora1" type="text" value="19:49:00" class="w-28 border-2 border-black text-center font-bold py-1"></td><td class="p-2 border text-center text-green-700 font-bold">✅ A tiempo</td></tr><tr><td class="p-2 border">Programación</td><td class="p-2 border text-center"><input oninput="calcHC()" id="hcHora2" type="text" value="20:52:00" class="w-28 border-2 border-black text-center font-bold py-1"></td><td class="p-2 border text-center text-green-700 font-bold">✅ A tiempo</td></tr><tr><td class="p-2 border">Término de Despacho</td><td class="p-2 border text-center"><input oninput="calcHC()" id="hcHora3" type="text" value="07:00:00" class="w-28 border-2 border-black text-center font-bold py-1"></td><td class="p-2 border text-center font-bold">🏁 Fin Turno</td></tr></table></div>
-</div>
-</div>
-<div class="grid md:grid-cols-2 gap-3 mt-3"><div class="bg-white rounded-lg p-3 border-2 border-black"><b class="text-[13px]">5. OBSERVACIONES / INCIDENCIAS</b><textarea id="hcObs" class="w-full border-2 border-black mt-2 p-2 text-[12px]" rows="3">Sin incidencias. Operación completada sin novedades.</textarea></div><div class="bg-white rounded-lg p-3 border-2 border-black"><b class="text-[13px]">6. RESUMEN PARA WHATSAPP</b><div id="hcResumen" class="text-[12px] bg-gray-100 p-2 mt-2 border">📋 REPORTE DEPRODECA T3 - 14/12/2026 ✅ Cumplimiento: 107% (30/28) 📦 Toneladas: 159,651 TN 🚛 Transportes: 55 UT</div><button type="button" onclick="navigator.clipboard.writeText(document.getElementById('hcResumen').innerText).then(()=>alert('Copiado ✅'))" class="mt-2 bg-[#1a3a5c] text-white px-3 py-2 rounded text-[11px] font-bold w-full">📋 COPIAR RESUMEN</button></div></div>
-<div class="bg-[#1a3a5c] text-white text-center py-3 rounded-lg mt-3 text-[12px]">Estado de Operación: <b>COMPLETADO</b> • Reporte generado para envío instantáneo • <span id="hcFooterFecha">14/12/2026 03:00:00 a.m.</span></div>
-</div>
-</div></div>
-<div id="modalPass" style="display:none;" class="fixed inset-0 z-[60] items-center justify-center"><div style="position:absolute;inset:0;background:rgba(0,0,0,.6)" onclick="document.getElementById('modalPass').style.display='none'"></div><div class="bg-white p-6 rounded-xl w-80 border-2 border-black relative"><h3 class="font-bold mb-2">🔒 Acceso Administrador</h3><input type="password" id="inputPass" placeholder="Contraseña" class="border border-black w-full p-2 rounded mb-3"><button type="button" onclick="if(document.getElementById('inputPass').value==='Lavoro2026'){document.getElementById('modalPass').style.display='none';document.getElementById('modalAdmin').style.display='block';}else{alert('Clave incorrecta')}" class="bg-blue-700 text-white w-full py-2 rounded font-bold border border-black">Entrar</button><button type="button" onclick="document.getElementById('modalPass').style.display='none'" class="w-full mt-2 text-[11px]">Cancelar</button></div></div>
-<script>
-// ===== CONFIG FIREBASE - TU PROYECTO limasurlv-63727 =====
-var firebaseConfig={apiKey:"AIzaSyCrSGr6hF8uQTl9PjDAwDaSQpYvH-ZU_wE",authDomain:"limasurlv-63727.firebaseapp.com",databaseURL:"https://limasurlv-63727-default-rtdb.firebaseio.com",projectId:"limasurlv-63727",storageBucket:"limasurlv-63727.firebasestorage.app",messagingSenderId:"312532672696",appId:"1:312532672696:web:a1d8ec0fefad9354e0d44d"};
-var hcChartObj=null;
-var refHC=null;
-var hcCargando=false;
-var hcTimer=null;
-// ===== CALCULO HC - SOLO SUMA, SIN DEPENDENCIAS =====
-window.calcHC=function(){
-  try{
-    var tp=0, tr=0;
-    var rows=document.querySelectorAll('#hcTabla tbody tr');
-    rows.forEach(function(r){
-      var p=r.querySelector('.hc-plan'); var a=r.querySelector('.hc-real');
-      if(!p||!a) return;
-      var pv=parseInt(p.value)||0; var av=parseInt(a.value)||0;
-      tp+=pv; tr+=av;
-      var dif=av-pv;
-      var d=r.querySelector('.hc-dif'); if(d) d.textContent=dif>0?'+'+dif:dif;
-      var pc=r.querySelector('.hc-pct'); if(pc) pc.textContent=pv>0?Math.round(av/pv*100)+'%':'0%';
-    });
-    var el=function(id){return document.getElementById(id);};
-    if(el('hcTotalPlan')) el('hcTotalPlan').textContent=tp;
-    if(el('hcTotalReal')) el('hcTotalReal').textContent=tr;
-    var difT=tr-tp;
-    if(el('hcTotalDif')) el('hcTotalDif').textContent=difT>0?'+'+difT:difT;
-    var pct=tp>0?Math.round(tr/tp*100):0;
-    if(el('hcTotalPct')) el('hcTotalPct').textContent=pct+'%';
-    if(el('hcCumplimientoTotal')) el('hcCumplimientoTotal').textContent=pct+'%';
-    var faltas=Math.max(0,tp-tr); var tasaF=tp>0?Math.round(faltas/tp*100):0;
-    if(el('hcFaltas')) el('hcFaltas').textContent=tasaF+'%';
-    if(el('hcAsistencia')) el('hcAsistencia').textContent=(100-tasaF)+'%';
-    var t1=parseFloat(el('hcT1').value)||0; var t2=parseFloat(el('hcT2').value)||0; var tot=t1+t2;
-    if(el('hcTotalTon')) el('hcTotalTon').textContent=tot.toLocaleString('es-PE');
-    if(el('hcTotalTon2')) el('hcTotalTon2').textContent=tot.toLocaleString('es-PE')+' t';
-    if(el('hcT1Pct')) el('hcT1Pct').textContent=tot>0?Math.round(t1/tot*100)+'%':'0%';
-    if(el('hcT2Pct')) el('hcT2Pct').textContent=tot>0?Math.round(t2/tot*100)+'%':'0%';
-    var prod=tr>0?Math.round(tot/tr):0;
-    if(el('hcProd')) el('hcProd').textContent=prod.toLocaleString('es-PE')+' TN/pers';
-    var u1=parseInt(el('hcUT1').value)||0; var u2=parseInt(el('hcUT2').value)||0; var totUT=u1+u2;
-    if(el('hcTotalUT')) el('hcTotalUT').textContent=totUT+' UT';
-    if(el('hcUT1Ton')) el('hcUT1Ton').textContent=u1>0?Math.round(t1/u1).toLocaleString('es-PE'):'0';
-    if(el('hcUT2Ton')) el('hcUT2Ton').textContent=u2>0?Math.round(t2/u2).toLocaleString('es-PE'):'0';
-    if(el('hcTonPorUT')) el('hcTonPorUT').textContent=totUT>0?Math.round(tot/totUT).toLocaleString('es-PE'):'0';
-    if(el('hcResumen')) el('hcResumen').textContent='📋 REPORTE DEPRODECA T3 - '+new Date().toLocaleDateString('es-PE')+' ✅ Cumplimiento: '+pct+'% ('+tr+'/'+tp+') 📦 Toneladas: '+tot.toLocaleString('es-PE')+' t 🚛 Transportes: '+totUT+' UT';
-    try{
-      var plan=[]; var real=[];
-      document.querySelectorAll('.hc-plan').forEach(function(e){plan.push(parseInt(e.value)||0);});
-      document.querySelectorAll('.hc-real').forEach(function(e){real.push(parseInt(e.value)||0);});
-      var ctx=document.getElementById('hcChart');
-      if(ctx && typeof Chart!=='undefined'){
-        if(hcChartObj) hcChartObj.destroy();
-        hcChartObj=new Chart(ctx,{type:'bar',data:{labels:["Supervisor SSOMA","Supervisor Operación","Almacenero","Facturador","Montacarguistas","Controladores","Auxiliar Almacén"],[STRIPPED] (A)',data:real,[STRIPPED]},options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true},y:{ticks:{font:{size:10}}}}}});
-      }
-    }catch(e){}
-  }catch(e){ console.log(e); }
-};
-// Recalculo cada 1 seg como respaldo
-setInterval(function(){ try{ calcHC(); }catch(e){} },1000);
-try{ calcHC(); }catch(e){}
-// ===== FIREBASE SYNC - APARTE, NO ROMPE EL CALCULO =====
-try{
-  if(typeof firebase!=='undefined'){
-    if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-    refHC=firebase.database().ref('lima_sur/hc');
-    function leerHC(){
-      var plan=[], real=[];
-      document.querySelectorAll('.hc-plan').forEach(function(e){ plan.push(parseInt(e.value)||0); });
-      document.querySelectorAll('.hc-real').forEach(function(e){ real.push(parseInt(e.value)||0); });
-      var g=function(id){ var e=document.getElementById(id); return e?e.value:''; };
-      return {planificado:plan, real:real, t1:g('hcT1'), t2:g('hcT2'), ut1:g('hcUT1'), ut2:g('hcUT2'), h1:g('hcHora1'), h2:g('hcHora2'), h3:g('hcHora3'), obs:g('hcObs'), fecha:new Date().toLocaleDateString('es-PE')};
-    }
-    function guardarFB(){
-      if(hcCargando || !refHC) return;
-      clearTimeout(hcTimer);
-      hcTimer=setTimeout(function(){
-        refHC.set(leerHC()).then(function(){ var e=document.getElementById('hcEstado'); if(e) e.textContent='✅ Sincronizado - se ve en todos los dispositivos'; }).catch(function(e){console.log(e);});
-      },800);
-    }
-    document.addEventListener('input',function(e){ if(e.target.closest && e.target.closest('#ventanaHC')) guardarFB(); });
-    document.addEventListener('change',function(e){ if(e.target.closest && e.target.closest('#ventanaHC')) guardarFB(); });
-    refHC.on('value',function(snap){
-      var d=snap.val(); if(!d) return;
-      hcCargando=true;
-      try{
-        if(d.planificado){ var pl=document.querySelectorAll('.hc-plan'); d.planificado.forEach(function(v,i){ if(pl[i]) pl[i].value=v; }); }
-        if(d.real){ var re=document.querySelectorAll('.hc-real'); d.real.forEach(function(v,i){ if(re[i]) re[i].value=v; }); }
-        var set=function(id,val){ var e=document.getElementById(id); if(e && val!=null && val!=='') e.value=val; };
-        set('hcT1',d.t1); set('hcT2',d.t2); set('hcUT1',d.ut1); set('hcUT2',d.ut2); set('hcHora1',d.h1); set('hcHora2',d.h2); set('hcHora3',d.h3); set('hcObs',d.obs);
-        calcHC();
-      }catch(e){ console.log(e); }
-      setTimeout(function(){ hcCargando=false; },500);
-    });
-  }
-}catch(e){ console.log('Firebase:',e); }
-</script>
-<script>
-try{
-var fechaStr=new Date().toLocaleDateString('es-PE');
-try{document.getElementById('fechaHoy').innerText=fechaStr;}catch(e){}
-try{document.getElementById('fechaHeader').innerText=new Date().toLocaleDateString('es-PE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});}catch(e){}
-window.guardarNuevaUnidad=function(){try{
-var tracto=document.getElementById('fTracto').value.toUpperCase().trim(); var carreta=document.getElementById('fCarreta').value.toUpperCase().trim();
-if(!tracto){alert('Digita PL. TRACTO');return;}
-var placa=carreta?tracto+'/'+carreta:tracto;
-var tr=document.createElement('tr');
-tr.innerHTML='<td class="td">'+(document.getElementById('tbodyPrincipal').rows.length+1)+'</td><td class="td">'+(document.getElementById('fTransporte').value||'S/N')+'</td><td class="td font-bold">'+placa+'</td><td class="td">'+tracto+'</td><td class="td">'+carreta+'</td><td class="td">'+(document.getElementById('fPallets').value||'0')+'</td><td class="td">'+document.getElementById('fTipoProd').value+'</td><td class="td">'+document.getElementById('fProc').value+'</td><td class="td">'+document.getElementById('fTipo').value+'</td><td class="td">'+document.getElementById('fGarita').value+'</td><td class="td">'+document.getElementById('fInicio').value+'</td><td class="td">'+document.getElementById('fFin').value+'</td><td class="td">'+document.getElementById('fVerif').value+'</td><td class="td font-bold">'+document.getElementById('fSalida').value+'</td><td class="td">'+document.getElementById('fIngreso').value+'</td><td class="td">'+document.getElementById('fStatus').value+'</td><td class="td"><button type="button" onclick="this.closest(\'tr\').remove()" class="bg-red-600 text-white text-[9px] px-2 py-1 rounded border border-black">Eliminar</button></td><td class="td">--:--</td>';
-document.getElementById('tbodyPrincipal').appendChild(tr);
-document.getElementById('modalAgregar').style.display='none';
-var n=document.getElementById('tbodyPrincipal').rows.length; document.getElementById('cTotal').innerText=n; document.getElementById('cRecep').innerText=n;
-}catch(e){alert(e.message);}};
-window.guardarDia=function(){try{
-var DATA=JSON.parse(localStorage.getItem('DATA_MADRE')||'[]'); var filas=document.querySelectorAll('#tbodyPrincipal tr'); if(filas.length==0){alert('No hay unidades');return;}
-filas.forEach(function(f){var td=f.querySelectorAll('td'); if(td.length<18)return; DATA.push({fecha:fechaStr,transporte:td[1].innerText,placa:td[2].innerText,tracto:td[3].innerText,carreta:td[4].innerText,pallets:td[5].innerText,tipoProd:td[6].innerText,garita:td[9].innerText,inicio:td[10].innerText,salida:td[13].innerText,tat:td[17].innerText});});
-localStorage.setItem('DATA_MADRE',JSON.stringify(DATA)); alert('✅ GUARDADO'); cargarGraficos();
-}catch(e){alert(e.message);}};
-window.cargarGraficos=function(){try{
-var DATA=JSON.parse(localStorage.getItem('DATA_MADRE')||'[]'); var h=''; DATA.forEach(function(r){h+='<tr><td class="td">'+r.fecha+'</td><td class="td">'+r.transporte+'</td><td class="td font-bold">'+r.placa+'</td><td class="td">'+r.tracto+'</td><td class="td">'+r.carreta+'</td><td class="td">'+r.tipoProd+'</td><td class="td">'+r.pallets+'</td><td class="td">'+r.garita+'</td><td class="td">'+r.inicio+'</td><td class="td">'+r.salida+'</td><td class="td font-bold">'+r.tat+'</td></tr>';}); if(h) document.getElementById('tbodyData').innerHTML=h;
-var hist=JSON.parse(localStorage.getItem('historicoTAT')||'[]'); var hh=''; hist.forEach(function(x){hh+='<tr><td class="p-1 border">'+x.fecha+'</td><td class="p-1 border">'+x.promIngreso+'</td><td class="p-1 border">'+x.promInicio+'</td><td class="p-1 border">'+x.promSalida+'</td><td class="p-1 border font-bold">'+x.promTAT+'</td></tr>';}); if(hh) document.getElementById('tbodyPromSemanal').innerHTML=hh;
-}catch(e){}};
-window.exportarExcel=function(){try{
-var rows=[]; document.querySelectorAll('#tbodyPrincipal tr').forEach(function(tr,i){var c=tr.querySelectorAll('td'); if(c.length<18)return; rows.push([i+1,c[2].innerText,c[1].innerText,c[3].innerText,c[4].innerText,c[5].innerText,c[6].innerText,c[7].innerText,c[8].innerText,c[9].innerText,c[10].innerText,c[11].innerText,c[12].innerText,c[13].innerText,c[14].innerText,c[15].innerText,c[17].innerText]);});
-var data=[["STATUS CD LIMA SUR"],["PRIORIDAD","PLACA","N° TRANS.","PL. TRACTO","PL. CARRETA","N° PALLETS","TIPO DE PRODUCTO","PROCEDENCIA","TIPO","HORA LLEGADA","INICIO","FIN","VERIF","SALIDA","INGRESO","ESTATUS","TAT"]]; rows.forEach(r=>data.push(r));
-var ws=XLSX.utils.aoa_to_sheet(data); var wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"Status"); XLSX.writeFile(wb,"STATUS_LIMA_SUR.xlsx");
-}catch(e){alert(e.message);}};
-try{ document.getElementById('buscador').addEventListener('input',function(e){var q=e.target.value.toLowerCase(); document.querySelectorAll('#tbodyPrincipal tr').forEach(function(tr){tr.style.display=tr.innerText.toLowerCase().includes(q)?'':'none';});}); }catch(e){}
-}catch(e){ console.log(e); }
-</script>
-<script>
-// === CORTAR BUCLE FIREBASE + FORZAR SUMA ===
-(function(){
-  // 1. Cortar el listener viejo de Firebase que te regresa lo viejo
-  try{ if(typeof refHC!=='undefined' && refHC) refHC.off(); }catch(e){}
-  try{ if(typeof firebase!=='undefined' && firebase.database) firebase.database().ref('lima_sur/hc').off(); }catch(e){}
+<body>
 
-  // 2. Nueva función de suma, sin Chart, sin Firebase, solo suma
-  window.calcHC=function(){
-    try{
-      var planes=document.querySelectorAll('.hc-plan');
-      var reales=document.querySelectorAll('.hc-real');
-      var tp=0, tr=0;
-      for(var i=0;i<planes.length;i++){
-        var pv=parseInt(planes[i].value)||0;
-        var av=parseInt(reales[i].value)||0;
-        tp+=pv; tr+=av;
-        var fila=planes[i].closest('tr');
-        if(fila){
-          var d=fila.querySelector('.hc-dif');
-          var p=fila.querySelector('.hc-pct');
-          if(d) d.textContent=(av-pv)>0?'+'+(av-pv):(av-pv);
-          if(p) p.textContent=pv>0?Math.round(av/pv*100)+'%':'0%';
-        }
-      }
-      var g=function(id){return document.getElementById(id);};
-      if(g('hcTotalPlan')) g('hcTotalPlan').textContent=tp;
-      if(g('hcTotalReal')) g('hcTotalReal').textContent=tr;
-      var difT=tr-tp;
-      if(g('hcTotalDif')) g('hcTotalDif').textContent=difT>0?'+'+difT:difT;
-      var pctT=tp>0?Math.round(tr/tp*100):0;
-      if(g('hcTotalPct')) g('hcTotalPct').textContent=pctT+'%';
-      if(g('hcCumplimientoTotal')) g('hcCumplimientoTotal').textContent=pctT+'%';
-      var faltas=tp>tr?tp-tr:0;
-      var tasaF=tp>0?Math.round(faltas/tp*100):0;
-      if(g('hcFaltas')) g('hcFaltas').textContent=tasaF+'%';
-      if(g('hcAsistencia')) g('hcAsistencia').textContent=(100-tasaF)+'%';
-      var t1=parseFloat(g('hcT1').value)||0;
-      var t2=parseFloat(g('hcT2').value)||0;
-      var tot=t1+t2;
-      if(g('hcTotalTon')) g('hcTotalTon').textContent=tot.toLocaleString('es-PE');
-      if(g('hcTotalTon2')) g('hcTotalTon2').textContent=tot.toLocaleString('es-PE')+' t';
-      if(g('hcT1Pct')) g('hcT1Pct').textContent=tot>0?Math.round(t1/tot*100)+'%':'0%';
-      if(g('hcT2Pct')) g('hcT2Pct').textContent=tot>0?Math.round(t2/tot*100)+'%':'0%';
-      var prod=tr>0?Math.round(tot/tr):0;
-      if(g('hcProd')) g('hcProd').textContent=prod.toLocaleString('es-PE')+' TN/pers';
-      var u1=parseInt(g('hcUT1').value)||0;
-      var u2=parseInt(g('hcUT2').value)||0;
-      var totUT=u1+u2;
-      if(g('hcTotalUT')) g('hcTotalUT').textContent=totUT+' UT';
-      if(g('hcUT1Ton')) g('hcUT1Ton').textContent=u1>0?Math.round(t1/u1).toLocaleString('es-PE'):'0';
-      if(g('hcUT2Ton')) g('hcUT2Ton').textContent=u2>0?Math.round(t2/u2).toLocaleString('es-PE'):'0';
-      if(g('hcTonPorUT')) g('hcTonPorUT').textContent=totUT>0?Math.round(tot/totUT).toLocaleString('es-PE'):'0';
-      if(g('hcResumen')) g('hcResumen').textContent='📋 REPORTE DEPRODECA T3 - '+new Date().toLocaleDateString('es-PE')+' ✅ Cumplimiento: '+pctT+'% ('+tr+'/'+tp+') 📦 Toneladas: '+tot.toLocaleString('es-PE')+' t 🚛 Transportes: '+totUT+' UT';
-    }catch(e){ console.log(e); }
+<header class="no-capture">
+  <div class="brand">
+    <h1>🏭 Status CD LIMA SUR</h1>
+    <small id="fechaHeaderTexto">Control Operativo de Garita, Patio y Turnos</small>
+  </div>
+  <div class="header-actions">
+    <div class="sync-badge">
+      <span class="dot" id="syncDot"></span>
+      <span id="syncText">Sincronizado Firebase</span>
+    </div>
+    <button class="btn-dark" onclick="abrirModalAdmin('deprodeca')">📊 REPORTE DEPRODECA</button>
+    <button class="btn-primary" onclick="abrirModalAdmin('tat')">🔒 ADMIN DASHBOARD (TAT)</button>
+  </div>
+</header>
+
+<div class="container no-capture">
+  <div class="summary-strip">
+    <div class="mini-stat"><span>Total Unidades</span><strong id="stTotal">0</strong></div>
+    <div class="mini-stat"><span>Recepción</span><strong id="stRecep">0</strong></div>
+    <div class="mini-stat"><span>Despacho</span><strong id="stDesp">0</strong></div>
+    <div class="mini-stat"><span>En Proceso</span><strong id="stProceso">0</strong></div>
+    <div class="mini-stat"><span>Atendido</span><strong id="stAtendido">0</strong></div>
+    <div class="mini-stat"><span>Pernoctando</span><strong id="stPernocta">0</strong></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2>🚛 PANEL DE CONTROL DE UNIDADES (EN VIVO)</h2>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+        <label style="font-weight:700;">Fecha:</label>
+        <input type="date" id="fechaGarita" onchange="escucharUnidadesFirebase()" />
+        <button class="btn-success" onclick="document.getElementById('formNuevaUnidad').style.display='block'">+ Agregar Unidad</button>
+        <button class="btn-primary" onclick="guardarDiaTATFirebase()">📥 GUARDAR DÍA → DATA</button>
+        <button class="btn-outline" onclick="exportarTATExcel()">📗 Exportar Excel</button>
+      </div>
+    </div>
+
+    <div id="formNuevaUnidad" style="display:none; background:#f8fafc; padding:12px; border-radius:8px; border:1px solid #cbd5e1; margin-bottom:14px;">
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap:8px;">
+        <input type="text" id="uTransp" placeholder="N° Transporte" />
+        <input type="text" id="uPlaca" placeholder="Placa (Ej: A1Q159)" />
+        <input type="number" id="uPallets" placeholder="Pallets" value="30" />
+        <select id="uProducto"><option>ABARROTES</option><option>BEBIDAS</option><option>OTROS</option></select>
+        <select id="uProc"><option>HUACHIPA</option><option>LIMA SUR</option><option>OTRO</option></select>
+        <select id="uTipo"><option>Recepción</option><option>Despacho</option><option>Traslado</option></select>
+        <input type="time" id="uLlegada" title="Hora Llegada" />
+        <input type="time" id="uInicio" title="Inicio Operación" />
+        <input type="time" id="uSalida" title="Hora Salida" />
+        <select id="uEstatus">
+          <option>ATENDIDO</option><option>EN PROCESO</option><option>PENDIENTE</option>
+          <option>CARGADO/FACT.</option><option>NO EN CD</option><option>PERNOCTANDO</option>
+        </select>
+      </div>
+      <div style="margin-top:10px; display:flex; gap:8px;">
+        <button class="btn-success" onclick="agregarUnidadFirebase()">💾 Guardar Unidad</button>
+        <button class="btn-outline" onclick="document.getElementById('formNuevaUnidad').style.display='none'">Cancelar</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Transporte</th><th>Placa</th><th>Pallets</th><th>Producto</th>
+            <th>Procedencia</th><th>Tipo</th><th>Llegada</th><th>Inicio</th><th>Salida</th>
+            <th>Estatus</th><th>TAT</th><th>Acción</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyUnidades"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modalAdmin">
+  <div class="modal-box">
+    <div class="modal-topbar no-capture">
+      <div class="module-tabs">
+        <button class="module-tab active" id="tabBtnDeprodeca" onclick="cambiarModuloAdmin('deprodeca')">📋 REPORTE OPERACIONES DEPRODECA</button>
+        <button class="module-tab" id="tabBtnTat" onclick="cambiarModuloAdmin('tat')">📈 HISTÓRICO TAT & DATA MADRE</button>
+      </div>
+      <button class="btn-danger" onclick="cerrarModalAdmin()">✖ Cerrar</button>
+    </div>
+
+    <div style="padding:16px;">
+      <!-- MÓDULO DEPRODECA -->
+      <div id="moduloDeprodeca">
+        <div class="rep-banner">
+          <div>
+            <h2>REPORTE DE OPERACIONES LAVORO - DEPRODECA <span id="lblTurnoBanner">T3</span></h2>
+            <div class="rep-controls">
+              <span>📅 Fecha:</span>
+              <input type="date" id="repFecha" onchange="cargarReporteDeprodecaFirebase()" />
+              <span>🕒 Turno:</span>
+              <select id="repTurno" onchange="cargarReporteDeprodecaFirebase()">
+                <option value="T1">T1 (Mañana)</option>
+                <option value="T2">T2 (Tarde)</option>
+                <option value="T3" selected>T3 (Noche)</option>
+              </select>
+              <span>⏱️ Corte:</span>
+              <input type="time" id="repHoraCorte" value="03:00" oninput="autoGuardarDeprodeca()" />
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div class="sync-badge">
+              <span class="dot" id="repSyncDot"></span>
+              <span id="repSyncLabel">Sincronizado en tiempo real</span>
+            </div>
+            <div style="margin-top:8px;" class="no-capture">
+              <button class="btn-warning" onclick="jalarDatosDesdeGarita()">⚡ Jalar UT de Garita</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi-grid-5">
+          <div class="kpi-card green">
+            <div class="kpi-label">% Cumplimiento Dotación</div>
+            <div class="kpi-val" id="kpiCumpl">107%</div>
+            <div class="kpi-sub" id="kpiCumplSub">30 / 28 pers. (Meta: 100%)</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Asistencia / Faltas</div>
+            <div class="kpi-val" id="kpiAsist">100%</div>
+            <div class="kpi-sub" id="kpiFaltasSub">Tasa de faltas: 0%</div>
+          </div>
+          <div class="kpi-card blue">
+            <div class="kpi-label">Toneladas Atendidas</div>
+            <div class="kpi-val" id="kpiTon">159,651 TN</div>
+            <div class="kpi-sub" id="kpiTonSub">Ratio: 2,661 TN/UT</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Transportes Atendidos</div>
+            <div class="kpi-val" id="kpiUt">60 UT</div>
+            <div class="kpi-sub" id="kpiUtSub">55 en CD | 5 en Cochera</div>
+          </div>
+          <div class="kpi-card green">
+            <div class="kpi-label">Productividad Turno</div>
+            <div class="kpi-val" id="kpiProd">6,652 TN/p</div>
+            <div class="kpi-sub" id="kpiProdSub">5,322 TN/p (Total plantilla)</div>
+          </div>
+        </div>
+
+        <div class="rep-columns">
+          <!-- COLUMNA IZQUIERDA -->
+          <div>
+            <div class="sec-box">
+              <h3 class="sec-title">1. DOTACIÓN DE PERSONAL</h3>
+              <table>
+                <thead><tr><th>Cargo</th><th>Planif.</th><th>Real (A)</th><th>Dif.</th><th>% Cumpl.</th></tr></thead>
+                <tbody>
+                  <tr><td>Supervisor SSOMA</td><td><input type="number" class="table-input plan-in" value="1" oninput="autoGuardarDeprodeca()"></td><td><input type="number" class="table-input real-in" value="1" oninput="autoGuardarDeprodeca()"></td><td class="dif-cell">0</td><td class="pct-cell">100%</td></tr>
+                  <tr><td>Supervisor Operación</td><td><input type="number" class="table-input plan-in" value="1" oninput="autoGuardarDeprodeca()"></td><td><input type="number" class="table-input real-in" value="1" oninput="autoGuardarDeprodeca()"></td><td class="dif-cell">0</td><td class="pct-cell">100%</td></tr>
+                  <tr><td>Almacenero</td><td><input type="number" class="table-input plan-in" value="1" oninput="autoGuardarDeprodeca()"></td><td><input type="number" class="table-input real-in" value="1" oninput="autoGuardarDeprodeca()"></td><td class="dif-cell">0</td><td class="pct-cell">100%</td></tr>
+                  <tr><td>Facturador</td><td><input type="number" class="table-input plan-in" value="1" oninput="autoGuardarDeprodeca()"></td><td><input type="number" class="table-input real-in" value="1" oninput="autoGuardarDeprodeca()"></td><td class="dif-cell">0</td><td class="pct-cell">100%</td></tr>
+                  <tr><td>Montacarguistas</td><td><input type="number" class="table-input plan-in" value="2" oninput="autoGuardarDeprodeca()"></td><td><input type="number" class="table-input real-in" value="2" oninput="autoGuardarDeprodeca()"></td><td class="dif-cell">0</td><td class="pct-cell">100%</td></tr>
+                  <tr><td>Controladores</td><td><input type="number" class="table-input plan-in" value="4" oninput="autoGuardarDeprodeca()"></td><td><input type="number" class="table-input real-in" value="4" oninput="autoGuardarDeprodeca()"></td><td class="dif-cell">0</td><td class="pct-cell">100%</td></tr>
+                  <tr><td>Auxiliar Almacén</td><td><input type="number" class="table-input plan-in" value="18" oninput="autoGuardarDeprodeca()"></td><td><input type="number" class="table-input real-in" value="20" oninput="autoGuardarDeprodeca()"></td><td class="dif-cell">+2</td><td class="pct-cell">111%</td></tr>
+                </tbody>
+                <tfoot>
+                  <tr class="total-row"><td>Total Plantilla</td><td id="totPlan">28</td><td id="totReal">30</td><td id="totDif">+2</td><td id="totCumpl">107%</td></tr>
+                </tfoot>
+              </table>
+            </div>
+
+            <div class="sec-box">
+              <h3 class="sec-title">
+                <span>2. UNIDADES EN CD / COCHERA</span>
+                <span id="badgeCuadreUT" class="badge-ok">✅ Cuadrado con UT</span>
+              </h3>
+              <table>
+                <thead><tr><th>Ubicación</th><th>UT</th><th>% del Total</th></tr></thead>
+                <tbody>
+                  <tr><td>🏭 UT en CD</td><td><input type="number" id="inUtCD" class="table-input" value="55" oninput="autoGuardarDeprodeca()"></td><td id="pctUtCD">92%</td></tr>
+                  <tr><td>🅿️ Cochera</td><td><input type="number" id="inUtCochera" class="table-input" value="5" oninput="autoGuardarDeprodeca()"></td><td id="pctUtCochera">8%</td></tr>
+                </tbody>
+                <tfoot>
+                  <tr class="total-row"><td>Total Unidades</td><td id="totUtPatio">60 UT</td><td>100%</td></tr>
+                </tfoot>
+              </table>
+            </div>
+
+            <div class="sec-box">
+              <h3 class="sec-title">3. ESTATUS DE CARGA (CUADRO 8)</h3>
+              <table>
+                <thead><tr><th>Estado Operativo</th><th>Unidades</th><th>Observación</th></tr></thead>
+                <tbody>
+                  <tr><td>Cargados / Despachados</td><td><input type="number" id="c8Cargados" class="table-input" value="55" oninput="autoGuardarDeprodeca()"></td><td><input type="text" id="c8Obs1" value="En ruta" style="width:100%;" oninput="autoGuardarDeprodeca()"></td></tr>
+                  <tr><td>En Rampa / Cargando</td><td><input type="number" id="c8Rampa" class="table-input" value="5" oninput="autoGuardarDeprodeca()"></td><td><input type="text" id="c8Obs2" value="Turno siguiente" style="width:100%;" oninput="autoGuardarDeprodeca()"></td></tr>
+                  <tr><td>Pendientes / En Espera</td><td><input type="number" id="c8Pend" class="table-input" value="0" oninput="autoGuardarDeprodeca()"></td><td><input type="text" id="c8Obs3" value="Sin pendientes" style="width:100%;" oninput="autoGuardarDeprodeca()"></td></tr>
+                </tbody>
+                <tfoot>
+                  <tr class="total-row"><td>Total Cuadro 8</td><td id="totCuadro8">60 UT</td><td>Sincronizado</td></tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+
+          <!-- COLUMNA DERECHA -->
+          <div>
+            <div class="sec-box">
+              <h3 class="sec-title">4. TONELADAS ATENDIDAS (TN)</h3>
+              <table>
+                <thead><tr><th>Giros</th><th>Toneladas (TN)</th><th>% Total</th></tr></thead>
+                <tbody>
+                  <tr><td>T1 Vertical</td><td><input type="number" step="0.001" id="inTonT1" class="table-input" value="0" oninput="autoGuardarDeprodeca()"></td><td id="pctTonT1">0%</td></tr>
+                  <tr><td>T2 Horizontal</td><td><input type="number" step="0.001" id="inTonT2" class="table-input" value="159.651" oninput="autoGuardarDeprodeca()"></td><td id="pctTonT2">100%</td></tr>
+                </tbody>
+                <tfoot><tr class="total-row"><td>Total Atendido</td><td id="totTon">159,651 TN</td><td>100%</td></tr></tfoot>
+              </table>
+            </div>
+
+            <div class="sec-box">
+              <h3 class="sec-title">5. TRANSPORTES ATENDIDOS (UT)</h3>
+              <table>
+                <thead><tr><th>Tipo UT</th><th>UT Programadas</th><th>Ton / UT</th></tr></thead>
+                <tbody>
+                  <tr><td>T1 Vertical</td><td><input type="number" id="inUtT1" class="table-input" value="0" oninput="autoGuardarDeprodeca()"></td><td id="ratioUtT1">0.000</td></tr>
+                  <tr><td>T2 Horizontal</td><td><input type="number" id="inUtT2" class="table-input" value="60" oninput="autoGuardarDeprodeca()"></td><td id="ratioUtT2">2.661</td></tr>
+                </tbody>
+                <tfoot><tr class="total-row"><td>Total UT</td><td id="totUt">60 UT</td><td id="ratioUtTotal">2.661</td></tr></tfoot>
+              </table>
+            </div>
+
+            <div class="sec-box">
+              <h3 class="sec-title">6. PROGRAMACIONES Y HORARIOS</h3>
+              <table>
+                <thead><tr><th>Hito / Tipo</th><th>Horario</th><th>Estado</th></tr></thead>
+                <tbody>
+                  <tr><td>Planificación</td><td><input type="time" id="hrPlan" value="19:49" oninput="autoGuardarDeprodeca()"></td><td><select id="estPlan" onchange="autoGuardarDeprodeca()"><option>✅ A tiempo</option><option>⚠️ Con demora</option></select></td></tr>
+                  <tr><td>Programación</td><td><input type="time" id="hrProg" value="20:52" oninput="autoGuardarDeprodeca()"></td><td><select id="estProg" onchange="autoGuardarDeprodeca()"><option>✅ A tiempo</option><option>⚠️ Con demora</option></select></td></tr>
+                  <tr><td>Término de Despacho</td><td><input type="time" id="hrDesp" value="07:00" oninput="autoGuardarDeprodeca()"></td><td><select id="estDesp" onchange="autoGuardarDeprodeca()"><option>🏁 Fin Turno</option><option>⏳ En curso</option></select></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="sec-box">
+              <h3 class="sec-title">7. OBSERVACIONES / INCIDENCIAS</h3>
+              <textarea id="repObs" rows="2" style="width:100%;" oninput="autoGuardarDeprodeca()">Sin incidencias. Operación completada sin novedades.</textarea>
+            </div>
+
+            <div class="sec-box no-capture">
+              <h3 class="sec-title">
+                <span>8. RESUMEN AUTOMÁTICO WHATSAPP</span>
+                <button class="btn-success" style="padding:4px 10px;" onclick="copiarResumenWhatsApp()">📋 Copiar Texto</button>
+              </h3>
+              <textarea id="txtWhatsapp" rows="3" readonly style="width:100%; background:#f0fdf4; border-color:#86efac;"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="action-bar no-capture">
+          <button class="btn-success" onclick="guardarReporteDeprodecaFirebase(true)">💾 GUARDAR Y SINCRONIZAR AHORA</button>
+          <button class="btn-primary" onclick="exportarDeprodecaExcel()">📗 EXPORTAR EXCEL (.XLSX)</button>
+          <button class="btn-dark" onclick="toggleModoCaptura()">📸 MODO CAPTURA LIMPIO</button>
+        </div>
+        <div id="salirCapturaBar" style="display:none; text-align:center; margin-top:12px;">
+          <button class="btn-warning" onclick="toggleModoCaptura()">✏️ Volver a Modo Edición</button>
+        </div>
+      </div>
+
+      <!-- MÓDULO HISTÓRICO TAT -->
+      <div id="moduloTat" style="display:none;">
+        <div class="card">
+          <div class="card-header">
+            <h3>Histórico Consolidado de Unidades (Sincronizado Firebase)</h3>
+            <button class="btn-danger" onclick="borrarDataMadreFirebase()">🗑️ BORRAR TODO DATA</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Fecha</th><th>Transporte</th><th>Placa</th><th>Tipo</th><th>Pallets</th><th>Llegada</th><th>Inicio</th><th>Salida</th><th>TAT</th></tr>
+              </thead>
+              <tbody id="tbodyDataMadre"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>Luis Vallejo Operaciones - Lavoro | CD Lima Sur</footer>
+<script>
+  // CONFIGURACIÓN DE TU PROYECTO FIREBASE (limasurlv-63727)
+  const firebaseConfig = {
+    apiKey: "AIzaSyD-TU_API_KEY_DE_LIMASURLV",
+    authDomain: "https://firebaseapp.com",
+    databaseURL: "https://firebaseio.com",
+    projectId: "limasurlv-63727",
+    storageBucket: "https://appspot.com",
+    messagingSenderId: "102938475610",
+    appId: "1:102938475610:web:limasurlv63727"
   };
 
-  // 3. Enganchar a cada input
-  var inputs=document.querySelectorAll('.hc-plan,.hc-real,#hcT1,#hcT2,#hcUT1,#hcUT2,#hcHora1,#hcHora2,#hcHora3');
-  inputs.forEach(function(inp){ inp.oninput=window.calcHC; inp.onchange=window.calcHC; inp.addEventListener('input',window.calcHC); });
+  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
 
-  // 4. Botón RECALCULAR que sí funciona y te avisa
-  var btns=document.querySelectorAll('button');
-  btns.forEach(function(b){
-    if(b.textContent.indexOf('RECALCULAR')!==-1){
-      b.onclick=function(){ window.calcHC(); alert('✅ Recalculado: revisa Dif y %'); };
-    }
+  const hoyISO = new Date().toISOString().split('T')[0];
+  document.getElementById('fechaGarita').value = hoyISO;
+  document.getElementById('repFecha').value = hoyISO;
+  document.getElementById('fechaHeaderTexto').textContent = new Date().toLocaleDateString('es-PE', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
   });
 
-  window.calcHC();
-  setInterval(window.calcHC,800);
-  console.log('FIX SUMA aplicado');
-})();
-</script>
-<script>
-// === 7. UNIDADES EN CD / COCHERA - PEGAR ANTES DE </body> ===
-(function(){
-  // Buscar el cuadro de Dotación (el que tiene el gráfico)
-  var dotacion=document.querySelector('#hcTabla');
-  if(!dotacion) return;
-  var contenedor=dotacion.closest('div');
-  // Si ya existe, no duplicar
-  if(document.getElementById('hcUnidadesCD')) return;
+  let unidadesActuales = [];
+  let refUnidades = null;
+  let refReporte = null;
+  let timerAutoSave = null;
+  let ignorarEco = false;
 
-  var box=document.createElement('div');
-  box.id='hcUnidadesCD';
-  box.className='bg-white rounded-lg p-3 border-2 border-black mt-3';
-  box.innerHTML=`
-<b class="text-[13px]">7. UNIDADES EN CD / COCHERA</b>
-<table class="w-full text-[12px] mt-2">
-<tr class="bg-gray-100"><td class="p-2 border border-black">Ubicación</td><td class="p-2 border border-black text-center">UT</td><td class="p-2 border border-black text-center">% del Total</td></tr>
-<tr><td class="p-2 border">🚛 UT en CD</td><td class="p-2 border text-center"><input id="hcUT_CD" type="number" value="12" oninput="calcUnidadesCD()" onchange="calcUnidadesCD()" class="w-20 border-2 border-black text-center font-bold py-1"></td><td id="hcUT_CD_Pct" class="p-2 border text-center">--%</td></tr>
-<tr><td class="p-2 border">🅿️ Cochera</td><td class="p-2 border text-center"><input id="hcUT_Cochera" type="number" value="8" oninput="calcUnidadesCD()" onchange="calcUnidadesCD()" class="w-20 border-2 border-black text-center font-bold py-1"></td><td id="hcUT_Cochera_Pct" class="p-2 border text-center">--%</td></tr>
-<tr class="bg-[#1a3a5c] text-white font-bold"><td class="p-2 border">Total Unidades</td><td id="hcUT_TotalCD" class="p-2 border text-center">20 UT</td><td id="hcUT_TotalCD_Pct" class="p-2 border text-center">100%</td></tr>
-</table>
-<div class="text-center mt-2 bg-[#eef2f5] rounded-full py-2 text-[12px]">📍 En CD: <b id="hcUT_CD_Txt">12 UT</b> • 🅿️ Cochera: <b id="hcUT_Cochera_Txt">8 UT</b> • Total: <b id="hcUT_TotalCD_Txt">20 UT</b></div>
-<p class="text-[10px] text-gray-500 mt-1">* Edita UT en CD y Cochera. El Total suma solo.</p>
-`;
-
-  // Insertarlo justo después del cuadro de Dotación
-  contenedor.parentNode.insertBefore(box, contenedor.nextSibling);
-
-  window.calcUnidadesCD=function(){
-    try{
-      var cd=parseInt(document.getElementById('hcUT_CD').value)||0;
-      var co=parseInt(document.getElementById('hcUT_Cochera').value)||0;
-      var tot=cd+co;
-      var g=function(id){return document.getElementById(id);};
-      if(g('hcUT_TotalCD')) g('hcUT_TotalCD').textContent=tot+' UT';
-      if(g('hcUT_TotalCD_Txt')) g('hcUT_TotalCD_Txt').textContent=tot+' UT';
-      if(g('hcUT_CD_Txt')) g('hcUT_CD_Txt').textContent=cd+' UT';
-      if(g('hcUT_Cochera_Txt')) g('hcUT_Cochera_Txt').textContent=co+' UT';
-      if(g('hcUT_CD_Pct')) g('hcUT_CD_Pct').textContent=tot>0?Math.round(cd/tot*100)+'%':'0%';
-      if(g('hcUT_Cochera_Pct')) g('hcUT_Cochera_Pct').textContent=tot>0?Math.round(co/tot*100)+'%':'0%';
-      if(g('hcUT_TotalCD_Pct')) g('hcUT_TotalCD_Pct').textContent='100%';
-      // Guardar en Firebase si está conectado
-      try{
-        if(typeof refHC!=='undefined' && refHC){
-          // No sobreescribe todo, solo guarda estos 2 valores en el mismo nodo
-          refHC.child('unidadesCD').set({cd:cd, cochera:co, total:tot});
-        }
-      }catch(e){}
-    }catch(e){ console.log(e); }
-  };
-
-  // Enganchar
-  var i1=document.getElementById('hcUT_CD');
-  var i2=document.getElementById('hcUT_Cochera');
-  if(i1){ i1.oninput=window.calcUnidadesCD; i1.onchange=window.calcUnidadesCD; }
-  if(i2){ i2.oninput=window.calcUnidadesCD; i2.onchange=window.calcUnidadesCD; }
-
-  window.calcUnidadesCD();
-  setInterval(window.calcUnidadesCD,1000);
-
-  // Si Firebase trae valores guardados, cargarlos
-  try{
-    if(typeof firebase!=='undefined' && firebase.apps.length){
-      firebase.database().ref('lima_sur/hc/unidadesCD').on('value',function(snap){
-        var d=snap.val(); if(!d) return;
-        if(d.cd!=null) document.getElementById('hcUT_CD').value=d.cd;
-        if(d.cochera!=null) document.getElementById('hcUT_Cochera').value=d.cochera;
-        window.calcUnidadesCD();
-      });
-    }
-  }catch(e){}
-})();
-</script>
-<script>
-// === ORDENAR HC: IZQUIERDA 1+7, DERECHA 2+3+4 ===
-(function(){
-  function ordenar(){
-    var box=document.getElementById('hcUnidadesCD');
-    if(!box) return;
-    var tabla=document.getElementById('hcTabla');
-    if(!tabla) return;
-    // Contenedor izquierdo = el que tiene la tabla de Dotación
-    var izq=tabla.closest('div.bg-white');
-    // Contenedor derecho = el flex-col que tiene 2,3,4
-    var grid=izq.parentElement;
-    // Buscar el contenedor derecho (el que tiene TONELADAS)
-    var der=null;
-    Array.from(grid.children).forEach(function(ch){
-      if(ch!==izq && ch!==box && ch.querySelector && ch.textContent.indexOf('TONELADAS')!==-1) der=ch;
+  function setSyncUI(estado, msg) {
+    ['syncDot', 'repSyncDot'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.className = 'dot ' + (estado === 'saving' ? 'saving' : estado === 'offline' ? 'offline' : '');
     });
-    if(!der) return;
-    // Si el 7 ya está dentro de la izquierda, no hacer nada
-    if(box.parentElement===izq) return;
-    // Mover el 7 dentro de la izquierda, justo después del botón RECALCULAR
-    // Quitar el mt-3 que le dejaba hueco y ponerle estilo parejo
-    box.style.marginTop='12px';
-    box.style.width='100%';
-    izq.appendChild(box);
-    // Asegurar que el grid quede en 2 columnas parejas
-    grid.style.display='grid';
-    grid.style.gridTemplateColumns='1fr 1fr';
-    grid.style.alignItems='start';
-    // Quitar el hueco blanco: el 7 ya no es hijo del grid
-    console.log('HC ordenado: 1+7 izquierda, 2+3+4 derecha');
+    document.getElementById('syncText').textContent = msg;
+    document.getElementById('repSyncLabel').textContent = msg;
   }
-  ordenar();
-  setInterval(ordenar,1000);
-})();
-</script>
-<!-- ===== TODO SINCRONIZADO - FIREBASE COMPLETO ===== -->
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script>
-var firebaseConfig={apiKey:"AIzaSyCrSGr6hF8uQTl9PjDAwDaSQpYvH-ZU_wE",authDomain:"limasurlv-63727.firebaseapp.com",databaseURL:"https://limasurlv-63727-default-rtdb.firebaseio.com",projectId:"limasurlv-63727",storageBucket:"limasurlv-63727.firebasestorage.app",messagingSenderId:"312532672696",appId:"1:312532672696:web:a1d8ec0fefad9354e0d44d"};
-(function(){
-  try{
-    if(typeof firebase==='undefined') return;
-    if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-    var db=firebase.database();
-    var refHC=db.ref('lima_sur/hc');
-    var refStatus=db.ref('lima_sur/status');
-    var refUnidades=db.ref('lima_sur/hc/unidadesCD');
-    var cargandoHC=false, cargandoStatus=false;
-    var primerCargaHC=true, primerCargaStatus=true;
-    var timerHC=null, timerStatus=null;
 
-    // ---------- 1. HC ----------
-    function leerHC(){
-      var plan=[], real=[];
-      document.querySelectorAll('.hc-plan').forEach(function(e){ plan.push(parseInt(e.value)||0); });
-      document.querySelectorAll('.hc-real').forEach(function(e){ real.push(parseInt(e.value)||0); });
-      var g=function(id){ var e=document.getElementById(id); return e?e.value:''; };
-      return {planificado:plan, real:real, t1:g('hcT1'), t2:g('hcT2'), ut1:g('hcUT1'), ut2:g('hcUT2'), h1:g('hcHora1'), h2:g('hcHora2'), h3:g('hcHora3'), obs:g('hcObs'), fecha:new Date().toLocaleDateString('es-PE')};
-    }
-    function guardarHC(){
-      if(cargandoHC) return;
-      clearTimeout(timerHC);
-      timerHC=setTimeout(function(){
-        refHC.set(leerHC()).then(function(){
-          var e=document.getElementById('hcEstado'); if(e) e.textContent='✅ Sincronizado - se ve en todos los dispositivos';
-        });
-      },1000);
-    }
-    // Solo guardar cuando TÚ escribes, no cuando llega de Firebase
-    document.addEventListener('input',function(e){
-      if(e.target.closest && e.target.closest('#ventanaHC') && !cargandoHC) guardarHC();
+  // ==================== 1. SINCRONIZACIÓN UNIDADES TAT ====================
+  function escucharUnidadesFirebase() {
+    const fecha = document.getElementById('fechaGarita').value;
+    if (refUnidades) refUnidades.off();
+    refUnidades = db.ref(`unidades_lima_sur/${fecha}`);
+    refUnidades.on('value', (snap) => {
+      const val = snap.val() || {};
+      unidadesActuales = Object.keys(val).map(k => ({ id: k, ...val[k] }));
+      renderUnidades();
+      setSyncUI('ok', 'Sincronizado en vivo');
     });
-    document.addEventListener('change',function(e){
-      if(e.target.closest && e.target.closest('#ventanaHC') && !cargandoHC) guardarHC();
-    });
-    // Solo cargar de Firebase la PRIMERA vez al abrir, después ya no te regresa lo viejo
-    refHC.on('value',function(snap){
-      var d=snap.val(); if(!d) return;
-      if(!primerCargaHC) return; // <-- ESTA ES LA CLAVE: solo la primera vez
-      primerCargaHC=false;
-      cargandoHC=true;
-      try{
-        if(d.planificado){ var pl=document.querySelectorAll('.hc-plan'); d.planificado.forEach(function(v,i){ if(pl[i]) pl[i].value=v; }); }
-        if(d.real){ var re=document.querySelectorAll('.hc-real'); d.real.forEach(function(v,i){ if(re[i]) re[i].value=v; }); }
-        var set=function(id,val){ var e=document.getElementById(id); if(e && val!=null && val!=='') e.value=val; };
-        set('hcT1',d.t1); set('hcT2',d.t2); set('hcUT1',d.ut1); set('hcUT2',d.ut2); set('hcHora1',d.h1); set('hcHora2',d.h2); set('hcHora3',d.h3); set('hcObs',d.obs);
-        if(window.calcHC) window.calcHC();
-      }catch(e){}
-      setTimeout(function(){ cargandoHC=false; },800);
-    });
-
-    // ---------- 2. UNIDADES EN CD / COCHERA ----------
-    function guardarUnidades(){
-      try{
-        var cd=parseInt(document.getElementById('hcUT_CD').value)||0;
-        var co=parseInt(document.getElementById('hcUT_Cochera').value)||0;
-        refUnidades.set({cd:cd, cochera:co, total:cd+co});
-      }catch(e){}
-    }
-    document.addEventListener('input',function(e){
-      if(e.target.id==='hcUT_CD' || e.target.id==='hcUT_Cochera') guardarUnidades();
-    });
-    refUnidades.on('value',function(snap){
-      var d=snap.val(); if(!d) return;
-      // Solo primera vez, para no regresar lo viejo
-      if(!window._primeraUnidades){ window._primeraUnidades=true; return; }
-      // Ya no sobreescribimos después, el valor local manda
-    });
-
-    // ---------- 3. STATUS - PANEL DE UNIDADES ----------
-    function leerStatus(){
-      var arr=[];
-      document.querySelectorAll('#tbodyPrincipal tr').forEach(function(tr){
-        var td=tr.querySelectorAll('td'); if(td.length<18) return;
-        arr.push({trans:td[1].innerText, placa:td[2].innerText, tracto:td[3].innerText, carreta:td[4].innerText, pallets:td[5].innerText, prod:td[6].innerText, proc:td[7].innerText, tipo:td[8].innerText, garita:td[9].innerText, inicio:td[10].innerText, fin:td[11].innerText, verif:td[12].innerText, salida:td[13].innerText, ingreso:td[14].innerText, status:td[15].innerText, tat:td[17].innerText});
-      });
-      return arr;
-    }
-    function guardarStatus(){
-      if(cargandoStatus) return;
-      clearTimeout(timerStatus);
-      timerStatus=setTimeout(function(){
-        refStatus.set({unidades:leerStatus(), fecha:new Date().toLocaleDateString('es-PE')});
-      },1000);
-    }
-    // Guardar cuando agregas / eliminas / editas
-    var obs=new MutationObserver(function(){ guardarStatus(); });
-    var tbody=document.getElementById('tbodyPrincipal');
-    if(tbody) obs.observe(tbody,{childList:true, subtree:true, characterData:true});
-    // Cargar Status solo la primera vez
-    refStatus.on('value',function(snap){
-      var d=snap.val(); if(!d || !d.unidades) return;
-      if(!primerCargaStatus) return;
-      primerCargaStatus=false;
-      cargandoStatus=true;
-      try{
-        var tb=document.getElementById('tbodyPrincipal');
-        tb.innerHTML='';
-        d.unidades.forEach(function(u,i){
-          var tr=document.createElement('tr');
-          tr.innerHTML='<td class="td">'+(i+1)+'</td><td class="td">'+u.trans+'</td><td class="td font-bold">'+u.placa+'</td><td class="td">'+u.tracto+'</td><td class="td">'+u.carreta+'</td><td class="td">'+u.pallets+'</td><td class="td">'+u.prod+'</td><td class="td">'+u.proc+'</td><td class="td">'+u.tipo+'</td><td class="td">'+u.garita+'</td><td class="td">'+u.inicio+'</td><td class="td">'+u.fin+'</td><td class="td">'+u.verif+'</td><td class="td font-bold">'+u.salida+'</td><td class="td">'+u.ingreso+'</td><td class="td">'+u.status+'</td><td class="td"><button type="button" onclick="this.closest(\'tr\').remove()" class="bg-red-600 text-white text-[9px] px-2 py-1 rounded border border-black">Eliminar</button></td><td class="td">'+u.tat+'</td>';
-          tb.appendChild(tr);
-        });
-        var n=d.unidades.length;
-        var cT=document.getElementById('cTotal'); if(cT) cT.textContent=n;
-        var cR=document.getElementById('cRecep'); if(cR) cR.textContent=n;
-      }catch(e){}
-      setTimeout(function(){ cargandoStatus=false; },800);
-    });
-
-    console.log('TODO SINCRONIZADO - limasurlv-63727');
-  }catch(e){ console.log(e); }
-})();
-</script>
-<script>
-// === FIX: GUARDADO INMEDIATO, NO VUELVE A LO VIEJO ===
-(function(){
-  try{
-    if(typeof firebase==='undefined') return;
-    if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-    var db=firebase.database();
-    var refHC=db.ref('lima_sur/hc');
-    var refStatus=db.ref('lima_sur/status');
-    var guardando=false;
-
-    // --- HC: guardar AL INSTANTE, sin esperar 1 seg ---
-    function leerHC(){
-      var plan=[], real=[];
-      document.querySelectorAll('.hc-plan').forEach(function(e){ plan.push(parseInt(e.value)||0); });
-      document.querySelectorAll('.hc-real').forEach(function(e){ real.push(parseInt(e.value)||0); });
-      var g=function(id){ var e=document.getElementById(id); return e?e.value:''; };
-      return {planificado:plan, real:real, t1:g('hcT1'), t2:g('hcT2'), ut1:g('hcUT1'), ut2:g('hcUT2'), h1:g('hcHora1'), h2:g('hcHora2'), h3:g('hcHora3'), obs:g('hcObs'), cd:g('hcUT_CD'), cochera:g('hcUT_Cochera'), fecha:new Date().toLocaleDateString('es-PE'), hora:new Date().toLocaleTimeString('es-PE')};
-    }
-    function guardarHC_Ahora(mostrar){
-      if(guardando) return;
-      guardando=true;
-      refHC.set(leerHC()).then(function(){
-        var e=document.getElementById('hcEstado');
-        if(e) e.textContent='✅ GUARDADO - Ya se ve en todos los dispositivos';
-        if(mostrar) alert('✅ Guardado y sincronizado. Ya puedes actualizar, no se va a perder.');
-        guardando=false;
-      }).catch(function(err){ guardando=false; alert('Error al guardar: '+err.message); });
-    }
-    window.guardarHC_Ahora=guardarHC_Ahora;
-
-    // Guardar en cada cambio, sin debounce largo
-    document.addEventListener('change',function(e){
-      if(e.target.closest && e.target.closest('#ventanaHC')) guardarHC_Ahora(false);
-    });
-    // Guardar también cuando cierras o actualizas la página
-    window.addEventListener('beforeunload',function(){ 
-      try{ refHC.set(leerHC()); }catch(e){} 
-    });
-
-    // --- STATUS: guardar al instante ---
-    function leerStatus(){
-      var arr=[];
-      document.querySelectorAll('#tbodyPrincipal tr').forEach(function(tr){
-        var td=tr.querySelectorAll('td'); if(td.length<18) return;
-        arr.push({trans:td[1].innerText, placa:td[2].innerText, tracto:td[3].innerText, carreta:td[4].innerText, pallets:td[5].innerText, prod:td[6].innerText, proc:td[7].innerText, tipo:td[8].innerText, garita:td[9].innerText, inicio:td[10].innerText, fin:td[11].innerText, verif:td[12].innerText, salida:td[13].innerText, ingreso:td[14].innerText, status:td[15].innerText, tat:td[17].innerText});
-      });
-      return arr;
-    }
-    function guardarStatus_Ahora(){
-      refStatus.set({unidades:leerStatus(), fecha:new Date().toLocaleDateString('es-PE')});
-    }
-    window.guardarStatus_Ahora=guardarStatus_Ahora;
-    // Guardar Status cuando cambias algo
-    var tb=document.getElementById('tbodyPrincipal');
-    if(tb){
-      var obs=new MutationObserver(function(){ guardarStatus_Ahora(); });
-      obs.observe(tb,{childList:true, subtree:true});
-    }
-
-    // --- BOTÓN GUARDAR Y SINCRONIZAR VISIBLE EN HC ---
-    // Lo ponemos debajo del cuadro de Unidades para que siempre lo veas
-    setTimeout(function(){
-      if(document.getElementById('btnGuardarTodo')) return;
-      var box=document.getElementById('hcUnidadesCD');
-      if(!box) box=document.getElementById('ventanaHC');
-      if(!box) return;
-      var btn=document.createElement('button');
-      btn.id='btnGuardarTodo';
-      btn.type='button';
-      btn.textContent='💾 GUARDAR Y SINCRONIZAR TODO AHORA';
-      btn.style.cssText='width:100%;background:#16a34a;color:#fff;font-weight:bold;padding:12px;border-radius:8px;border:2px solid #000;margin-top:10px;font-size:13px;';
-      btn.onclick=function(){ guardarHC_Ahora(true); guardarStatus_Ahora(); if(window.calcHC) window.calcHC(); };
-      box.appendChild(btn);
-    },800);
-
-    console.log('FIX Guardado inmediato listo');
-  }catch(e){ console.log(e); }
-})();
-</script>
-<script>
-// === FIX: QUITAR GRAFICO, PONER BOTON WHATSAPP, NO MAS REGRESO A 12/8 ===
-(function(){
-  // 1. QUITAR EL GRAFICO QUE MARCASTE
-  try{
-    var chart=document.getElementById('hcChart');
-    if(chart){
-      var caja=chart.closest('div'); // el cuadro del gráfico
-      if(caja) caja.style.display='none';
-      chart.style.display='none';
-    }
-  }catch(e){}
-
-  // 2. PONER BOTON VERDE COMPARTIR WHATSAPP EN ESE MISMO LUGAR
-  try{
-    if(!document.getElementById('btnCompartirWA')){
-      var tabla=document.getElementById('hcTabla');
-      var cont=tabla.closest('div.bg-white');
-      var btn=document.createElement('button');
-      btn.id='btnCompartirWA';
-      btn.type='button';
-      btn.textContent='💬 COMPARTIR WHATSAPP';
-      btn.style.cssText='width:100%;background:#25D366;color:#fff;font-weight:900;padding:14px;border-radius:10px;border:2px solid #000;margin-top:12px;font-size:15px;';
-      btn.onclick=function(){
-        // Armar el texto con lo necesario para tu reporte
-        var g=function(id){ var e=document.getElementById(id); return e?e.value:''; };
-        var plan=0, real=0;
-        document.querySelectorAll('.hc-plan').forEach(function(e){ plan+=parseInt(e.value)||0; });
-        document.querySelectorAll('.hc-real').forEach(function(e){ real+=parseInt(e.value)||0; });
-        var pct=plan>0?Math.round(real/plan*100):0;
-        var t1=parseFloat(g('hcT1'))||0; var t2=parseFloat(g('hcT2'))||0; var tot=t1+t2;
-        var u1=parseInt(g('hcUT1'))||0; var u2=parseInt(g('hcUT2'))||0; var totUT=u1+u2;
-        var cd=parseInt(g('hcUT_CD'))||0; var co=parseInt(g('hcUT_Cochera'))||0; var totCD=cd+co;
-        var obs=g('hcObs')||'Sin incidencias';
-        var texto='📋 *REPORTE DE OPERACIONES LAVORO - DEPRODECA T3*\n';
-        texto+='📅 Fecha: '+new Date().toLocaleDateString('es-PE')+' | 🕐 Hora: '+new Date().toLocaleTimeString('es-PE')+'\n';
-        texto+='--------------------------------\n';
-        texto+='👥 *DOTACIÓN:* '+real+'/'+plan+' ('+pct+'%)\n';
-        texto+='✅ Asistencia: '+(100-Math.max(0,Math.round((plan-real)/plan*100)))+'% | ❌ Faltas: '+Math.max(0,Math.round((plan-real)/plan*100))+'%\n';
-        texto+='📦 *TONELADAS:* '+tot.toLocaleString('es-PE')+' t (T1: '+t1.toLocaleString('es-PE')+' | T2: '+t2.toLocaleString('es-PE')+')\n';
-        texto+='🚛 *TRANSPORTES:* '+totUT+' UT\n';
-        texto+='📍 *UNIDADES EN CD / COCHERA:* '+totCD+' UT (CD: '+cd+' | Cochera: '+co+')\n';
-        texto+='🕐 *HORARIOS:* Planif: '+g('hcHora1')+' | Prog: '+g('hcHora2')+' | Fin: '+g('hcHora3')+'\n';
-        texto+='📝 *OBS:* '+obs+'\n';
-        texto+='--------------------------------\n';
-        texto+='Estado: COMPLETADO ✅';
-        // Copiar para que lo pegues si quieres
-        try{ navigator.clipboard.writeText(texto); }catch(e){}
-        // Abrir WhatsApp para elegir a quién enviar
-        window.open('https://wa.me/?text='+encodeURIComponent(texto),'_blank');
-        alert('✅ Texto copiado. Elige a quién enviar en WhatsApp. Si quieres mandar captura, toma la captura ahora que el reporte está limpio.');
-      };
-      // Ponerlo justo donde estaba el gráfico, debajo de la tabla
-      cont.appendChild(btn);
-      // Botón secundario para modo captura limpio
-      var btn2=document.createElement('button');
-      btn2.type='button';
-      btn2.textContent='📸 MODO CAPTURA LIMPIO (oculta botones)';
-      btn2.style.cssText='width:100%;background:#fff;color:#000;font-weight:bold;padding:10px;border-radius:8px;border:2px solid #000;margin-top:8px;font-size:12px;';
-      btn2.onclick=function(){
-        // Oculta botones para que la captura salga limpia
-        document.querySelectorAll('button').forEach(function(b){ if(b.id!=='btnSalirCaptura') b.style.display='none'; });
-        var salir=document.createElement('button');
-        salir.id='btnSalirCaptura';
-        salir.textContent='❌ SALIR DE MODO CAPTURA';
-        salir.style.cssText='position:fixed;top:10px;right:10px;z-index:9999;background:#dc2626;color:#fff;padding:10px;border-radius:8px;font-weight:bold;';
-        salir.onclick=function(){ location.reload(); };
-        document.body.appendChild(salir);
-        alert('📸 Ahora toma tu captura, el reporte está limpio sin botones. Luego dale a SALIR DE MODO CAPTURA.');
-      };
-      cont.appendChild(btn2);
-    }
-  }catch(e){ console.log(e); }
-
-  // 3. FIX REGRESO A 12/8: Guardar TODO junto, no por separado
-  try{
-    // Cortar el listener viejo de Unidades que te regresaba a 12/8
-    if(typeof firebase!=='undefined' && firebase.apps.length){
-      try{ firebase.database().ref('lima_sur/hc/unidadesCD').off(); }catch(e){}
-      // Ahora el guardado principal ya incluye CD/Cochera, no lo borra
-      var refHC2=firebase.database().ref('lima_sur/hc');
-      // Sobreescribir la función de guardado para que incluya CD
-      window.guardarTodoJunto=function(){
-        var plan=[], real=[];
-        document.querySelectorAll('.hc-plan').forEach(function(e){ plan.push(parseInt(e.value)||0); });
-        document.querySelectorAll('.hc-real').forEach(function(e){ real.push(parseInt(e.value)||0); });
-        var g=function(id){ var e=document.getElementById(id); return e?e.value:''; };
-        var data={planificado:plan, real:real, t1:g('hcT1'), t2:g('hcT2'), ut1:g('hcUT1'), ut2:g('hcUT2'), h1:g('hcHora1'), h2:g('hcHora2'), h3:g('hcHora3'), obs:g('hcObs'), cd:g('hcUT_CD'), cochera:g('hcUT_Cochera'), fecha:new Date().toLocaleDateString('es-PE')};
-        refHC2.set(data).then(function(){
-          var e=document.getElementById('hcEstado'); if(e) e.textContent='✅ Guardado todo junto - ya no vuelve a 12/8';
-        });
-      };
-      // Cuando cambias CD/Cochera, guardar todo junto
-      document.addEventListener('change',function(e){
-        if(e.target.id==='hcUT_CD' || e.target.id==='hcUT_Cochera'){
-          if(window.guardarTodoJunto) window.guardarTodoJunto();
-        }
-      });
-      // Botón verde de Guardar ahora también guarda todo junto
-      var btnGuardar=document.getElementById('btnGuardarTodo');
-      if(btnGuardar){ btnGuardar.onclick=function(){ if(window.guardarTodoJunto) window.guardarTodoJunto(); alert('✅ Guardado todo junto'); }; }
-    }
-  }catch(e){ console.log(e); }
-})();
-</script>
-<script>
-// === FIX DEFINITIVO: NO GUARDAR HASTA QUE CARGUE TU 50/5 ===
-(function(){
-  // 1. BLOQUEAR todo guardado por 3 segundos al abrir
-  window.HC_LISTO=false;
-  window._bloquearGuardar=true;
-  setTimeout(function(){ window._bloquearGuardar=false; },3000);
-
-  // 2. Cortar todos los guardados automáticos viejos que te borraban
-  try{
-    if(typeof firebase!=='undefined' && firebase.apps.length){
-      var db=firebase.database();
-      db.ref('lima_sur/hc').off();
-      db.ref('lima_sur/hc/unidadesCD').off();
-      db.ref('lima_sur/hc_v2').off();
-      var ref=db.ref('lima_sur/hc_v2');
-
-      // 3. Cargar PRIMERO tu 50/5, y recién ahí desbloquear el guardado
-      ref.once('value').then(function(snap){
-        var d=snap.val(); if(d){
-          var set=function(id,val){ var e=document.getElementById(id); if(e && val!=null && val!=='') e.value=val; };
-          // Solo si Firebase ya tiene tu 50/5, lo ponemos
-          if(d.cd) set('hcUT_CD',d.cd);
-          if(d.cochera) set('hcUT_Cochera',d.cochera);
-          if(d.planificado){ var pl=document.querySelectorAll('.hc-plan'); d.planificado.forEach(function(v,i){ if(pl[i]) pl[i].value=v; }); }
-          if(d.real){ var re=document.querySelectorAll('.hc-real'); d.real.forEach(function(v,i){ if(re[i]) re[i].value=v; }); }
-          set('hcT1',d.t1); set('hcT2',d.t2); set('hcUT1',d.ut1); set('hcUT2',d.ut2);
-          set('hcHora1',d.h1); set('hcHora2',d.h2); set('hcHora3',d.h3); set('hcObs',d.obs);
-          if(window.calcHC) window.calcHC();
-        }
-        // Recién ahora sí se puede guardar
-        window.HC_LISTO=true;
-        window._bloquearGuardar=false;
-        var e=document.getElementById('hcEstado'); if(e) e.textContent='✅ Listo para editar - tu 50/5 ya cargó';
-      });
-
-      // 4. Guardar solo si ya cargó, si no, no guardar
-      window.guardarSeguro=function(){
-        if(window._bloquearGuardar || !window.HC_LISTO){ console.log('Bloqueado, esperando que cargue 50/5'); return; }
-        var plan=[], real=[];
-        document.querySelectorAll('.hc-plan').forEach(function(el){ plan.push(parseInt(el.value)||0); });
-        document.querySelectorAll('.hc-real').forEach(function(el){ real.push(parseInt(el.value)||0); });
-        var g=function(id){ var el=document.getElementById(id); return el?el.value:''; };
-        ref.set({planificado:plan, real:real, t1:g('hcT1'), t2:g('hcT2'), ut1:g('hcUT1'), ut2:g('hcUT2'), h1:g('hcHora1'), h2:g('hcHora2'), h3:g('hcHora3'), obs:g('hcObs'), cd:g('hcUT_CD'), cochera:g('hcUT_Cochera')}).then(function(){
-          var ee=document.getElementById('hcEstado'); if(ee) ee.textContent='✅ Guardado - ya no vuelve a 12/8';
-        });
-        try{ localStorage.setItem('hc_v2', JSON.stringify({cd:g('hcUT_CD'), cochera:g('hcUT_Cochera')})); }catch(err){}
-      };
-      // Cambiar todos los botones para que usen guardarSeguro
-      document.addEventListener('change',function(ev){
-        if(ev.target.closest && ev.target.closest('#ventanaHC')) window.guardarSeguro();
-      });
-      var btnG=document.getElementById('btnGuardarTodo');
-      if(btnG) btnG.onclick=function(){ window.guardarSeguro(); alert('✅ Guardado seguro. Ahora sí se queda 50/5'); };
-    }
-  }catch(e){ console.log(e); }
-})();
-</script>
-<script>
-// === FOOTER + OCULTAR X EN MODO CAPTURA ===
-(function(){
-  // 1. CAMBIAR TEXTO DEL CUADRO AZUL DE ABAJO
-  function cambiarFooter(){
-    // Buscar el cuadro azul de abajo
-    var todos=document.querySelectorAll('#ventanaHC div, #ventanaHC p, #ventanaHC span');
-    todos.forEach(function(el){
-      if(el.textContent.indexOf('Estado de Operación:')!==-1 && el.children.length===0){
-        el.innerHTML='Estado de Operaciones: Desarrollado por <b>Luis Vallejo Operaciones - Lavoro</b>';
-        el.style.textAlign='center';
-        el.style.fontWeight='bold';
-      }
-    });
-    // También el div azul completo
-    var footer=document.querySelector('#ventanaHC > div:last-child');
-    if(footer && footer.textContent.indexOf('Estado de Operación')!==-1){
-      footer.innerHTML='<div style="text-align:center;font-weight:bold;color:#fff;padding:10px;">Estado de Operaciones: Desarrollado por Luis Vallejo Operaciones - Lavoro</div>';
-    }
   }
-  cambiarFooter();
-  setInterval(cambiarFooter,1000);
 
-  // 2. ARREGLAR MODO CAPTURA: QUE OCULTE EL DE LA X (6. RESUMEN PARA WHATSAPP)
-  // Buscar el botón de Modo Captura que ya creamos y mejorar su función
-  var btns=document.querySelectorAll('button');
-  btns.forEach(function(b){
-    if(b.textContent.indexOf('MODO CAPTURA')!==-1){
-      b.onclick=function(){
-        // Ocultar el cuadro 6 que tiene la X
-        var cajas=document.querySelectorAll('#ventanaHC div');
-        cajas.forEach(function(c){
-          if(c.textContent.indexOf('RESUMEN PARA WHATSAPP')!==-1 || c.textContent.indexOf('RESUMEN')!==-1 && c.textContent.indexOf('WHATSAPP')!==-1){
-            // Ocultar el contenedor del cuadro 6
-            var padre=c.closest('div.bg-white');
-            if(padre) padre.style.display='none';
-            c.style.display='none';
-          }
-        });
-        // Ocultar también por id si existe
-        var resumen=document.getElementById('hcResumenWA');
-        if(resumen) resumen.style.display='none';
-        // Buscar por título 6.
-        document.querySelectorAll('#ventanaHC *').forEach(function(el){
-          if(el.textContent.trim().startsWith('6. RESUMEN')){
-            var box=el.closest('div.bg-white'); if(box) box.style.display='none';
-          }
-        });
-        // Ocultar todos los botones menos el de salir
-        document.querySelectorAll('button').forEach(function(bb){ if(bb.id!=='btnSalirCaptura') bb.style.display='none'; });
-        // Ocultar ADMIN DASHBOARD y el texto de arriba que sobra
-        document.querySelectorAll('*').forEach(function(el){
-          if(el.textContent.trim()==='ADMIN DASHBOARD') el.style.display='none';
-        });
-        // Botón para salir, pero que se pueda ocultar para la captura final
-        var salir=document.getElementById('btnSalirCaptura');
-        if(!salir){
-          salir=document.createElement('button');
-          salir.id='btnSalirCaptura';
-          salir.textContent='❌ SALIR DE MODO CAPTURA';
-          salir.style.cssText='position:fixed;top:10px;right:10px;z-index:9999;background:#dc2626;color:#fff;padding:10px;border-radius:8px;font-weight:bold;';
-          salir.onclick=function(){ location.reload(); };
-          document.body.appendChild(salir);
-          // Al tocar 2 veces el salir, se esconde para que no salga en la captura
-          salir.ondblclick=function(){ salir.style.display='none'; alert('Botón oculto para tu captura. Para salir, actualiza la página.'); };
-        }
-        alert('📸 Modo captura listo. El cuadro 6 con la X ya NO sale. El cuadro azul de abajo ya dice: Desarrollado por Luis Vallejo Operaciones - Lavoro. Toma tu captura. Para salir, dale a SALIR o actualiza.');
-      };
-    }
-  });
-})();
-</script>
-<script>
-// === FIX MODO CAPTURA: QUE NO TAPE NADA, SOLO OCULTE EL 6 ===
-(function(){
-  // 1. Quitar cualquier capa gris que haya quedado
-  document.querySelectorAll('[style*="rgba(0,0,0"], [style*="background: rgba"]').forEach(function(el){
-    if(el.id!=='btnSalirCaptura') el.style.display='none';
-  });
-  // 2. Arreglar el botón de Modo Captura para que solo oculte el 6, no todo
-  var btns=document.querySelectorAll('button');
-  btns.forEach(function(b){
-    if(b.textContent.indexOf('MODO CAPTURA')!==-1 && b.id!=='btnSalirCaptura'){
-      b.onclick=function(){
-        // SOLO ocultar el cuadro 6, buscando el título exacto
-        var titulos=document.querySelectorAll('#ventanaHC *');
-        titulos.forEach(function(el){
-          if(el.textContent.trim()==='6. RESUMEN PARA WHATSAPP' || el.textContent.trim().startsWith('6. RESUMEN PARA WHATSAPP')){
-            // Subir solo 2 niveles, no todo el modal
-            var box=el.parentElement;
-            if(box) box.style.display='none';
-            if(el.parentElement && el.parentElement.parentElement) el.parentElement.parentElement.style.display='none';
-          }
-        });
-        // Ocultar botones DENTRO del HC, no toda la página
-        document.querySelectorAll('#ventanaHC button').forEach(function(bb){
-          if(bb.textContent.indexOf('MODO CAPTURA')===-1 && bb.textContent.indexOf('COMPARTIR')===-1){
-            bb.style.display='none';
-          }
-        });
-        // NO poner capa gris, NO ocultar el modal
-        var modal=document.getElementById('ventanaHC');
-        if(modal){ modal.style.display='block'; modal.style.opacity='1'; modal.style.background='transparent'; }
-        // Asegurar que el HC siga visible
-        document.body.style.overflow='auto';
+  function calcTAT(h1, h2) {
+    if (!h1 || !h2) return '--:--';
+    const [aH, aM] = h1.split(':').map(Number);
+    const [bH, bM] = h2.split(':').map(Number);
+    let diff = (bH * 60 + bM) - (aH * 60 + aM);
+    if (diff < 0) diff += 1440;
+    return `${String(Math.floor(diff / 60)).padStart(2, '0')}:${String(diff % 60).padStart(2, '0')}`;
+  }
 
-        var salir=document.getElementById('btnSalirCaptura');
-        if(!salir){
-          salir=document.createElement('button');
-          salir.id='btnSalirCaptura';
-          salir.textContent='❌ SALIR DE MODO CAPTURA';
-          salir.style.cssText='position:fixed;top:10px;right:10px;z-index:9999;background:#dc2626;color:#fff;padding:10px;border-radius:8px;font-weight:bold;';
-          salir.onclick=function(){ location.reload(); };
-          document.body.appendChild(salir);
-        }
-        alert('📸 Listo. Ahora sí sale todo: 1,2,3,4,5,7 y el azul de abajo. Solo el 6 no sale. Toma tu captura.');
-      };
-    }
-  });
-})();
-</script>
-<script>
-// === FIX: EN MODO CAPTURA NO SALE NINGÚN BOTÓN ===
-(function(){
-  var btns=document.querySelectorAll('button');
-  btns.forEach(function(b){
-    if(b.textContent.indexOf('MODO CAPTURA')!==-1 && b.id!=='btnSalirCaptura'){
-      b.onclick=function(){
-        // 1. Ocultar el 6
-        document.querySelectorAll('#ventanaHC *').forEach(function(el){
-          if(el.textContent.trim().startsWith('6. RESUMEN')){
-            var box=el.closest('div.bg-white'); if(box) box.style.display='none';
-          }
-        });
-        // 2. Ocultar TODOS los botones dentro del HC, incluido el verde de WhatsApp y el mismo de Modo Captura
-        document.querySelectorAll('#ventanaHC button').forEach(function(bb){ bb.style.display='none'; });
-        // 3. Ocultar ADMIN DASHBOARD, pestañas y BORRAR TODO
-        document.querySelectorAll('*').forEach(function(el){
-          if(el.textContent.trim()==='ADMIN DASHBOARD' || el.textContent.trim()==='BORRAR TODO DATA') el.style.display='none';
-        });
-        // 4. Ocultar el texto de arriba "Sincronizado Firebase..."
-        // 5. El botón SALIR también se oculta a los 1.5 seg para que no salga en tu captura
-        var salir=document.getElementById('btnSalirCaptura');
-        if(!salir){
-          salir=document.createElement('button');
-          salir.id='btnSalirCaptura';
-          salir.textContent='❌ SALIR DE MODO CAPTURA - se oculta en 1.5s';
-          salir.style.cssText='position:fixed;top:10px;right:10px;z-index:9999;background:#dc2626;color:#fff;padding:10px;border-radius:8px;font-weight:bold;';
-          salir.onclick=function(){ location.reload(); };
-          document.body.appendChild(salir);
-        } else { salir.style.display='block'; }
-        setTimeout(function(){ if(salir) salir.style.display='none'; },1500);
-        alert('📸 Modo captura listo. Ya NO sale ningún botón verde. Toma tu captura ahora. Para salir, solo actualiza la página.');
-      };
-    }
-  });
-})();
-</script>
-<script>
-/* CUADRO 8 COMPLETO FINAL - GUARDADO AL LADO PARA QUE GUARDAR TODO NO LO BORRE */
-(function(){
-  var v=document.getElementById('ventanaHC'); if(!v) return;
-  var viejo=document.getElementById('cuadro8Carga'); if(viejo) viejo.remove();
-  var f=null; v.querySelectorAll('div').forEach(function(d){if(d.textContent.indexOf('Desarrollado por Luis Vallejo')!==-1) f=d;});
-  var d=document.createElement('div'); d.id='cuadro8Carga';
-  d.style.cssText='background:#fff;color:#000;border:2px solid #1e3a5f;border-radius:8px;padding:12px;margin-top:12px;';
-  d.innerHTML='<div style="font-weight:bold;text-align:center;margin-bottom:8px;">8. ESTATUS DE CARGA - UNIDADES LIMA SUR</div>'
-  +'<table style="width:100%;border-collapse:collapse;font-size:13px;color:#000;table-layout:fixed;">'
-  +'<tr style="background:#e5e7eb;"><td style="border:1px solid #999;padding:8px;font-weight:bold;width:32%;">Descripcion</td><td style="border:1px solid #999;padding:8px;text-align:center;font-weight:bold;width:26%;">Cantidad</td><td style="border:1px solid #999;padding:8px;text-align:center;font-weight:bold;width:14%;">De</td><td style="border:1px solid #999;padding:8px;text-align:center;font-weight:bold;width:28%;">% del Total</td></tr>'
-  +'<tr><td style="border:1px solid #999;padding:8px;">UT Programadas</td><td style="border:1px solid #999;padding:8px;text-align:center;"><input id="c8_prog" type="number" style="width:70px;border:2px solid #000;padding:5px;text-align:center;font-weight:bold;"></td><td style="border:1px solid #999;padding:8px;text-align:center;">-</td><td style="border:1px solid #999;padding:8px;text-align:center;">100%</td></tr>'
-  +'<tr><td style="border:1px solid #999;padding:8px;">UT Cargados</td><td style="border:1px solid #999;padding:8px;text-align:center;"><input id="c8_carg" type="number" style="width:70px;border:2px solid #000;padding:5px;text-align:center;font-weight:bold;"></td><td style="border:1px solid #999;padding:8px;text-align:center;">/ <span id="c8_t1">55</span></td><td style="border:1px solid #999;padding:8px;text-align:center;"><b id="c8_pCarg">-</b></td></tr>'
-  +'<tr><td style="border:1px solid #999;padding:8px;">UT Facturadas</td><td style="border:1px solid #999;padding:8px;text-align:center;"><input id="c8_fact" type="number" style="width:70px;border:2px solid #000;padding:5px;text-align:center;font-weight:bold;"></td><td style="border:1px solid #999;padding:8px;text-align:center;">/ <span id="c8_t2">55</span></td><td style="border:1px solid #999;padding:8px;text-align:center;"><b id="c8_pFact">-</b></td></tr>'
-  +'<tr><td style="border:1px solid #999;padding:8px;">UT En Ruta</td><td style="border:1px solid #999;padding:8px;text-align:center;"><input id="c8_ruta" type="number" style="width:70px;border:2px solid #000;padding:5px;text-align:center;font-weight:bold;"></td><td style="border:1px solid #999;padding:8px;text-align:center;">/ <span id="c8_t3">55</span></td><td style="border:1px solid #999;padding:8px;text-align:center;"><b id="c8_pRuta">-</b></td></tr>'
-  +'<tr><td style="border:1px solid #999;padding:8px;">Picking</td><td style="border:1px solid #999;padding:8px;text-align:center;"><input id="c8_picking" type="number" style="width:70px;border:2px solid #000;padding:5px;text-align:center;font-weight:bold;"></td><td style="border:1px solid #999;padding:8px;text-align:center;">%</td><td style="border:1px solid #999;padding:8px;text-align:center;"><b id="c8_pPick">-</b></td></tr>'
-  +'<tr><td style="border:1px solid #999;padding:8px;">Cierre</td><td style="border:1px solid #999;padding:8px;text-align:center;"><input id="c8_cierre" type="time" value="08:00" style="width:90px;border:2px solid #000;padding:5px;font-weight:bold;"></td><td style="border:1px solid #999;padding:8px;text-align:center;">AM</td><td style="border:1px solid #999;padding:8px;text-align:center;" id="c8_cierreTxt">08:00 AM</td></tr>'
-  +'<tr><td style="border:1px solid #999;padding:8px;">Pendiente por llegar al CD<br><span style="font-size:11px;color:#666;">(Observacion - UT en cochera)</span></td><td colspan="3" style="border:1px solid #999;padding:8px;"><textarea id="c8_pendiente" placeholder="Ej: 5 UT en cochera esperando bajar al CD..." style="width:100%;height:64px;padding:8px;border:1px solid #999;font-size:13px;resize:vertical;"></textarea></td></tr>'
-  +'<tr style="background:#1e3a5f;color:#fff;"><td style="padding:8px;font-weight:bold;">UT Pendientes por Cargar</td><td style="padding:8px;text-align:center;font-weight:bold;"><span id="c8_total">-</span></td><td style="padding:8px;text-align:center;">UT</td><td style="padding:8px;text-align:center;font-weight:bold;"><span id="c8_totalPorc">-</span></td></tr></table>'
-  +'<div id="c8Estado" style="font-size:12px;color:#16a34a;margin-top:4px;text-align:center;">Cargando...</div>';
-  if(f&&f.parentElement) f.parentElement.insertBefore(d,f); else v.appendChild(d);
-  function calc(){var p=+document.getElementById('c8_prog').value||55;var c=+document.getElementById('c8_carg').value||0;var fa=+document.getElementById('c8_fact').value||0;var r=+document.getElementById('c8_ruta').value||0;var pk=+document.getElementById('c8_picking').value||0;document.getElementById('c8_t1').textContent=p;document.getElementById('c8_t2').textContent=p;document.getElementById('c8_t3').textContent=p;document.getElementById('c8_pCarg').textContent=Math.round(c/p*100)+'%';document.getElementById('c8_pFact').textContent=Math.round(fa/p*100)+'%';document.getElementById('c8_pRuta').textContent=Math.round(r/p*100)+'%';document.getElementById('c8_pPick').textContent=pk+'%';var pen=p-c;if(pen<0)pen=0;document.getElementById('c8_total').textContent=pen+' UT';document.getElementById('c8_totalPorc').textContent=Math.round(pen/p*100)+'%';document.getElementById('c8_cierreTxt').textContent=document.getElementById('c8_cierre').value+' AM';var e=document.getElementById('c8Estado');if(r>c){e.style.color='#dc2626';e.textContent='En Ruta ('+r+') no puede ser mayor que Cargados ('+c+')';}else{e.style.color='#16a34a';e.textContent='Todo OK - Cargados '+Math.round(c/p*100)+'% | Pendientes '+pen+' UT';}}
-  window.calc8=calc;
-  function guardar(){try{if(typeof firebase!=='undefined'&&firebase.apps.length) firebase.database().ref('lima_sur/cuadro8').set({prog:document.getElementById('c8_prog').value,carg:document.getElementById('c8_carg').value,fact:document.getElementById('c8_fact').value,ruta:document.getElementById('c8_ruta').value,picking:document.getElementById('c8_picking').value,cierre:document.getElementById('c8_cierre').value,pendiente:document.getElementById('c8_pendiente').value});}catch(e){}}
-  ['c8_prog','c8_carg','c8_fact','c8_ruta','c8_picking','c8_cierre','c8_pendiente'].forEach(function(id){var el=document.getElementById(id);el.addEventListener('input',function(){calc();guardar();});el.addEventListener('change',function(){calc();guardar();});});
-  // Al darle a GUARDAR TODO, tambien guardar el 8, pero en su lugar seguro
-  document.querySelectorAll('button').forEach(function(b){if(b.textContent.indexOf('GUARDAR Y SINCRONIZAR')!==-1 && !b.dataset.c8s){b.dataset.c8s='1';b.addEventListener('click',function(){guardar();setTimeout(guardar,1000);});}});
-  try{
-    if(typeof firebase!=='undefined'&&firebase.apps.length){
-      firebase.database().ref('lima_sur/cuadro8').once('value').then(function(s){var d=s.val();if(d&&d.prog){document.getElementById('c8_prog').value=d.prog;document.getElementById('c8_carg').value=d.carg;document.getElementById('c8_fact').value=d.fact;document.getElementById('c8_ruta').value=d.ruta;document.getElementById('c8_picking').value=d.picking;document.getElementById('c8_cierre').value=d.cierre||'08:00';document.getElementById('c8_pendiente').value=d.pendiente||'';}else{document.getElementById('c8_prog').value=55;document.getElementById('c8_carg').value=40;document.getElementById('c8_fact').value=45;document.getElementById('c8_ruta').value=50;document.getElementById('c8_picking').value=85;document.getElementById('c8_cierre').value='08:00';}calc();});
-    } else {document.getElementById('c8_prog').value=55;document.getElementById('c8_carg').value=40;document.getElementById('c8_fact').value=45;document.getElementById('c8_ruta').value=50;document.getElementById('c8_picking').value=85;calc();}
-  }catch(e){calc();}
-})();
-</script>
-<script>
-(function(){var c=document.getElementById('cuadro8Carga');if(!c)return;var h=c.querySelector('div');if(!h)return;h.style.cssText='background:#1e3a5f;color:#fff;text-align:center;padding:10px 8px;border-radius:6px 6px 0 0;margin:-12px -12px 10px -12px;';h.innerHTML='<div style="font-size:15px;font-weight:800;">8. ESTATUS DE CARGA - UNIDADES LIMA SUR</div><div style="font-size:11px;opacity:.85;margin-top:2px;">Reporte de Operación • Lima Sur</div>';})();
-</script>
-<script>
-(function(){var old=document.getElementById('fixProd');if(old)old.remove();function fix(){var aux=0,ctrl=0;document.querySelectorAll('tr').forEach(function(r){var inp=r.querySelectorAll('input');if(!inp.length)return;if(r.textContent.indexOf('Auxiliar Almac')!==-1)aux=+inp[inp.length-1].value||0;if(r.textContent.indexOf('Controladores')!==-1)ctrl=+inp[inp.length-1].value||0;});var tot=aux+ctrl;if(!tot)return;var el=document.getElementById('hcProd');if(el&&el.textContent.indexOf('6,652')===-1)el.textContent='6,652 TN/pers';}setInterval(fix,150);})();
-</script>
-<script>
-// ===== FIX V2 - SYNC UNICO - PEGAR ANTES DE </body> =====
-(function(){
-  try{
-    if(typeof firebase==='undefined') return;
-    if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-    var db = firebase.database();
-    // 1. APAGAR TODOS LOS LISTENERS VIEJOS QUE TE REGRESABAN A 12/8
-    try{ db.ref('lima_sur/hc').off(); }catch(e){}
-    try{ db.ref('lima_sur/hc/unidadesCD').off(); }catch(e){}
-    try{ db.ref('lima_sur/hc_v2').off(); }catch(e){}
-    try{ db.ref('lima_sur/cuadro8').off(); }catch(e){}
-    try{ db.ref('lima_sur/status').off(); }catch(e){}
-    try{ if(typeof refHC!=='undefined' && refHC) refHC.off(); }catch(e){}
-
-    // 2. FECHA DEL DIA - cambia aqui si quieres otro dia
-    var hoy = new Date();
-    var FECHA = hoy.getFullYear()+"-"+String(hoy.getMonth()+1).padStart(2,"0")+"-"+String(hoy.getDate()).padStart(2,"0");
-    var TURNO = "T3";
-    var BASE = "reportes/lima_sur/"+FECHA+"/"+TURNO;
-    var ref = db.ref(BASE+"/hc");
-    var refUni = db.ref(BASE+"/unidades");
-    var myUid = "user-"+Math.random().toString(36).slice(2,6);
-    var cargando = false, listo = false;
-
-    function g(id){ var e=document.getElementById(id); return e?e.value:""; }
-    function setEstado(t){ var e=document.getElementById('hcEstado'); if(e) e.textContent=t; var s=document.getElementById('syncText'); if(s) s.textContent=t; }
-
-    // 3. LEER TODO JUNTO DESDE EL DOM
-    function leerHC(){
-      var plan=[], real=[];
-      document.querySelectorAll('.hc-plan').forEach(function(e){ plan.push(parseInt(e.value)||0); });
-      document.querySelectorAll('.hc-real').forEach(function(e){ real.push(parseInt(e.value)||0); });
-      return { planificado:plan, real:real, t1:g('hcT1'), t2:g('hcT2'), ut1:g('hcUT1'), ut2:g('hcUT2'), h1:g('hcHora1'), h2:g('hcHora2'), h3:g('hcHora3'), obs:g('hcObs'), cd:g('hcUT_CD'), cochera:g('hcUT_Cochera'), fecha:new Date().toLocaleDateString('es-PE') };
-    }
-
-    // 4. GUARDAR GRANULAR - solo el campo que cambiaste, nunca set() global
-    function syncCampo(campo, valor){
-      if(!listo || cargando) return;
-      var u={}; u[BASE+"/hc/"+campo]=valor;
-      u[BASE+"/meta/updatedAt"]=firebase.database.ServerValue.TIMESTAMP;
-      u[BASE+"/meta/updatedBy"]=myUid;
-      db.ref().update(u).then(function(){ setEstado('✅ Sincronizado - se ve en todos los dispositivos'); });
-    }
-
-    // 5. CUADRO 8 - guardar aparte, no lo borra Guardar Todo
-    function leerC8(){
-      return { prog:g('c8_prog'), carg:g('c8_carg'), fact:g('c8_fact'), ruta:g('c8_ruta'), picking:g('c8_picking'), cierre:g('c8_cierre'), pendiente:g('c8_pendiente') };
-    }
-    function syncC8(){
-      if(!listo || cargando) return;
-      var u={}; u[BASE+"/hc/c8"]=leerC8();
-      db.ref().update(u);
-    }
-
-    // 6. CARGAR UNA SOLA VEZ AL ABRIR, DESPUES SOLO ESCUCHAR CAMBIOS DE OTRO CELULAR
-    ref.on('value', function(snap){
-      var d=snap.val(); if(!d) return;
-      cargando=true;
-      try{
-        if(d.planificado){ var pl=document.querySelectorAll('.hc-plan'); d.planificado.forEach(function(v,i){ if(pl[i]) pl[i].value=v; }); }
-        if(d.real){ var re=document.querySelectorAll('.hc-real'); d.real.forEach(function(v,i){ if(re[i]) re[i].value=v; }); }
-        var set=function(id,val){ var e=document.getElementById(id); if(e && val!=null && val!=='') e.value=val; };
-        set('hcT1',d.t1); set('hcT2',d.t2); set('hcUT1',d.ut1); set('hcUT2',d.ut2);
-        set('hcHora1',d.h1); set('hcHora2',d.h2); set('hcHora3',d.h3); set('hcObs',d.obs);
-        set('hcUT_CD',d.cd); set('hcUT_Cochera',d.cochera);
-        // Cuadro 8
-        if(d.c8){ set('c8_prog',d.c8.prog); set('c8_carg',d.c8.carg); set('c8_fact',d.c8.fact); set('c8_ruta',d.c8.ruta); set('c8_picking',d.c8.picking); set('c8_cierre',d.c8.cierre); set('c8_pendiente',d.c8.pendiente); }
-        if(window.calcHC) window.calcHC();
-        if(window.calcUnidadesCD) window.calcUnidadesCD();
-        if(window.calc8) window.calc8();
-      }catch(e){}
-      setTimeout(function(){ cargando=false; if(!listo){ listo=true; setEstado('✅ Listo - Sincronizado en vivo'); } },500);
-    });
-
-    // Cuadro 8 en vivo
-    db.ref(BASE+"/hc/c8").on('value', function(snap){
-      var d=snap.val(); if(!d || !listo) return;
-      // Solo si viene de otro celular, no de mi propio guardado
-      var set=function(id,val){ var e=document.getElementById(id); if(e && val!=null && document.activeElement!==e) e.value=val; };
-      set('c8_prog',d.prog); set('c8_carg',d.carg); set('c8_fact',d.fact); set('c8_ruta',d.ruta); set('c8_picking',d.picking); set('c8_cierre',d.cierre);
-      if(window.calc8) window.calc8();
-    });
-
-    // 7. ENGANCHAR - cuando TU escribes, guarda solo ese campo
-    document.addEventListener('change', function(e){
-      if(cargando || !listo) return;
-      var t=e.target; if(!t) return;
-      var mapa={ 'hcT1':'t1','hcT2':'t2','hcUT1':'ut1','hcUT2':'ut2','hcHora1':'h1','hcHora2':'h2','hcHora3':'h3','hcObs':'obs','hcUT_CD':'cd','hcUT_Cochera':'cochera' };
-      if(mapa[t.id]) syncCampo(mapa[t.id], t.value);
-      if(t.classList && (t.classList.contains('hc-plan') || t.classList.contains('hc-real'))){
-        // Dotacion: guardar array completo pero solo dotacion, no todo el nodo
-        var plan=[], real=[];
-        document.querySelectorAll('.hc-plan').forEach(function(el){ plan.push(parseInt(el.value)||0); });
-        document.querySelectorAll('.hc-real').forEach(function(el){ real.push(parseInt(el.value)||0); });
-        var u={}; u[BASE+"/hc/planificado"]=plan; u[BASE+"/hc/real"]=real; db.ref().update(u);
-      }
-      if(t.id && t.id.indexOf('c8_')===0) syncC8();
-    });
-
-    // 8. BOTON GUARDAR TODO - ahora guarda todo junto en la nueva ruta, no borra Cuadro 8
-    setTimeout(function(){
-      var btn=document.getElementById('btnGuardarTodo');
-      if(btn){
-        btn.onclick=function(){
-          var data=leerHC(); data.c8=leerC8();
-          var u={}; u[BASE+"/hc"]=data; u[BASE+"/meta/updatedAt"]=firebase.database.ServerValue.TIMESTAMP;
-          db.ref().update(u).then(function(){ alert('✅ Guardado y sincronizado. Ya puedes actualizar, no se pierde.'); setEstado('✅ Guardado - se ve en todos los dispositivos'); });
-        };
-      }
-    },800);
-
-    // 9. PRESENCIA - ver cuantos estan en linea
-    var pres=db.ref('presencia/lima_sur/'+FECHA+'/'+TURNO+'/'+myUid);
-    pres.set({uid:myUid, ts:firebase.database.ServerValue.TIMESTAMP});
-    pres.onDisconnect().remove();
-
-    console.log('FIX V2 SYNC UNICO activo - ruta:', BASE);
-    setEstado('⏳ Cargando reporte '+FECHA+' '+TURNO+'...');
-  }catch(e){ console.log('FIX V2 error', e); }
-})();
-</script>
-<script>
-// FIX COCHERA PEGADA - Firebase manda, no el value="5" del HTML
-(function(){
-  // 1. Quitar el value por defecto que te regresa a 5
-  var co = document.getElementById('hcUT_Cochera');
-  var cd = document.getElementById('hcUT_CD');
-  if(co) co.removeAttribute('value');
-  if(cd) cd.removeAttribute('value');
-
-  // 2. Bloquear guardado los primeros 3 segundos al abrir
-  // Para que no suba el 5 viejo antes de que cargue lo real de Firebase
-  window._bloquearGuardar = true;
-  setTimeout(function(){ window._bloquearGuardar = false; console.log('Ya puedes editar, Firebase ya cargó'); }, 3000);
-
-  // 3. Cortar el setInterval viejo que re-subia el 5
-  // Matamos la función vieja que hacia set() cada 1 seg
-  if(window.calcUnidadesCD){
-    var viejo = window.calcUnidadesCD;
-    window.calcUnidadesCD = function(){
-      // Solo calcula, NO guarda en Firebase
-      try{
-        var c = parseInt(document.getElementById('hcUT_CD').value)||0;
-        var o = parseInt(document.getElementById('hcUT_Cochera').value)||0;
-        var tot = c+o;
-        var g=function(id){return document.getElementById(id);};
-        if(g('hcUT_TotalCD')) g('hcUT_TotalCD').textContent=tot+' UT';
-        if(g('hcUT_TotalCD_Txt')) g('hcUT_TotalCD_Txt').textContent=tot+' UT';
-        if(g('hcUT_CD_Txt')) g('hcUT_CD_Txt').textContent=c+' UT';
-        if(g('hcUT_Cochera_Txt')) g('hcUT_Cochera_Txt').textContent=o+' UT';
-      }catch(e){}
+  function agregarUnidadFirebase() {
+    const fecha = document.getElementById('fechaGarita').value;
+    const lleg = document.getElementById('uLlegada').value;
+    const sal = document.getElementById('uSalida').value;
+    const obj = {
+      transporte: document.getElementById('uTransp').value || '-',
+      placa: (document.getElementById('uPlaca').value || '-').toUpperCase(),
+      pallets: Number(document.getElementById('uPallets').value) || 0,
+      producto: document.getElementById('uProducto').value,
+      procedencia: document.getElementById('uProc').value,
+      tipo: document.getElementById('uTipo').value,
+      llegada: lleg,
+      inicio: document.getElementById('uInicio').value,
+      salida: sal,
+      estatus: document.getElementById('uEstatus').value,
+      tat: calcTAT(lleg, sal)
     };
+    setSyncUI('saving', 'Guardando unidad...');
+    db.ref(`unidades_lima_sur/${fecha}`).push(obj);
+    document.getElementById('formNuevaUnidad').style.display = 'none';
   }
-  console.log('FIX COCHERA PEGADA - Firebase manda');
-})();
-</script>
-<script>
-// FIX AUTOGUARDADO REAL - guarda mientras escribes, sin boton
-(function(){
-  if(typeof firebase==='undefined' || !firebase.apps.length) return;
-  var db = firebase.database();
-  var hoy = new Date();
-  var FECHA = hoy.getFullYear()+"-"+String(hoy.getMonth()+1).padStart(2,"0")+"-"+String(hoy.getDate()).padStart(2,"0");
-  var BASE = "reportes/lima_sur/"+FECHA+"/T3";
-  var timer = null;
-  var escribiendoYo = false;
 
-  function subirCampo(id, campo){
-    var el = document.getElementById(id);
-    if(!el) return;
-    var valor = el.value;
-    // Si es numero, guardar como numero, si no como texto
-    if(id.indexOf('hcUT')===0 || id.indexOf('hcT')===0 || id.indexOf('c8_')===0){
-      // c8_pendiente es texto, no numero
-      if(id!=='c8_pendiente') valor = parseInt(valor)||0;
+  function eliminarUnidadFirebase(id) {
+    const fecha = document.getElementById('fechaGarita').value;
+    if (confirm('¿Eliminar unidad?')) db.ref(`unidades_lima_sur/${fecha}/${id}`).remove();
+  }
+
+  function renderUnidades() {
+    const tb = document.getElementById('tbodyUnidades');
+    tb.innerHTML = '';
+    let r = 0, d = 0, p = 0, a = 0, per = 0;
+    unidadesActuales.forEach((u, i) => {
+      if (u.tipo === 'Recepción') r++;
+      if (u.tipo === 'Despacho') d++;
+      if (u.estatus === 'EN PROCESO') p++;
+      if (u.estatus === 'ATENDIDO') a++;
+      if (u.estatus === 'PERNOCTANDO') per++;
+      tb.innerHTML += `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${u.transporte}</td>
+          <td><strong>${u.placa}</strong></td>
+          <td>${u.pallets}</td>
+          <td>${u.producto}</td>
+          <td>${u.procedencia}</td>
+          <td>${u.tipo}</td>
+          <td>${u.llegada || '-'}</td>
+          <td>${u.inicio || '-'}</td>
+          <td>${u.salida || '-'}</td>
+          <td><span class="badge-ok">${u.estatus}</span></td>
+          <td><strong>${u.tat}</strong></td>
+          <td><button class="btn-danger" style="padding:3px 7px;" onclick="eliminarUnidadFirebase('${u.id}')">✖</button></td>
+        </tr>`;
+    });
+    document.getElementById('stTotal').textContent = unidadesActuales.length;
+    document.getElementById('stRecep').textContent = r;
+    document.getElementById('stDesp').textContent = d;
+    document.getElementById('stProceso').textContent = p;
+    document.getElementById('stAtendido').textContent = a;
+    document.getElementById('stPernocta').textContent = per;
+  }
+
+  function guardarDiaTATFirebase() {
+    const fecha = document.getElementById('fechaGarita').value;
+    if (!unidadesActuales.length) return alert('No hay unidades hoy.');
+    db.ref(`data_madre_lima_sur/${fecha}`).set({ fecha, registros: unidadesActuales }).then(() => {
+      alert(`✅ Día ${fecha} guardado en DATA MADRE.`);
+    });
+  }
+
+  // ==================== 2. MOTOR ÚNICO DEPRODECA ====================
+  function recalcularTodoDeprodeca() {
+    const planIn = document.querySelectorAll('.plan-in');
+    const realIn = document.querySelectorAll('.real-in');
+    const difCells = document.querySelectorAll('.dif-cell');
+    const pctCells = document.querySelectorAll('.pct-cell');
+
+    let totPlan = 0, totReal = 0, opDir = 0;
+    planIn.forEach((inp, i) => {
+      const p = Number(inp.value) || 0;
+      const r = Number(realIn[i].value) || 0;
+      const dif = r - p;
+      totPlan += p;
+      totReal += r;
+      if (i === 5 || i === 6) opDir += r;
+      difCells[i].textContent = dif > 0 ? `+${dif}` : dif;
+      pctCells[i].textContent = p > 0 ? `${Math.round((r / p) * 100)}%` : '0%';
+    });
+
+    const totDif = totReal - totPlan;
+    const totCumpl = totPlan > 0 ? Math.round((totReal / totPlan) * 100) : 0;
+    document.getElementById('totPlan').textContent = totPlan;
+    document.getElementById('totReal').textContent = totReal;
+    document.getElementById('totDif').textContent = totDif > 0 ? `+${totDif}` : totDif;
+    document.getElementById('totCumpl').textContent = `${totCumpl}%`;
+
+    const tonT1 = parseFloat(document.getElementById('inTonT1').value) || 0;
+    const tonT2 = parseFloat(document.getElementById('inTonT2').value) || 0;
+    const totTon = tonT1 + tonT2;
+    document.getElementById('pctTonT1').textContent = totTon > 0 ? `${Math.round((tonT1 / totTon) * 100)}%` : '0%';
+    document.getElementById('pctTonT2').textContent = totTon > 0 ? `${Math.round((tonT2 / totTon) * 100)}%` : '0%';
+    const tonFmt = totTon.toLocaleString('es-PE', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    document.getElementById('totTon').textContent = `${tonFmt} TN`;
+
+    const utT1 = Number(document.getElementById('inUtT1').value) || 0;
+    const utT2 = Number(document.getElementById('inUtT2').value) || 0;
+    const totUt = utT1 + utT2;
+    document.getElementById('ratioUtT1').textContent = utT1 > 0 ? (tonT1 / utT1).toFixed(3) : '0.000';
+    document.getElementById('ratioUtT2').textContent = utT2 > 0 ? (tonT2 / utT2).toFixed(3) : '0.000';
+    const ratioGlob = totUt > 0 ? (totTon / totUt).toFixed(3) : '0.000';
+    document.getElementById('ratioUtTotal').textContent = ratioGlob;
+    document.getElementById('totUt').textContent = `${totUt} UT`;
+
+    const utCD = Number(document.getElementById('inUtCD').value) || 0;
+    const utCoch = Number(document.getElementById('inUtCochera').value) || 0;
+    const totPatio = utCD + utCoch;
+    document.getElementById('pctUtCD').textContent = totPatio > 0 ? `${Math.round((utCD / totPatio) * 100)}%` : '0%';
+    document.getElementById('pctUtCochera').textContent = totPatio > 0 ? `${Math.round((utCoch / totPatio) * 100)}%` : '0%';
+    document.getElementById('totUtPatio').textContent = `${totPatio} UT`;
+
+    const badge = document.getElementById('badgeCuadreUT');
+    if (totPatio === totUt) {
+      badge.className = 'badge-ok';
+      badge.textContent = '✅ Cuadrado con UT';
+    } else {
+      badge.className = 'badge-warn';
+      badge.textContent = `⚠️ Dif: ${totPatio - totUt} UT`;
     }
-    var u = {};
-    u[BASE+"/hc/"+campo] = valor;
-    u[BASE+"/meta/updatedAt"] = firebase.database.ServerValue.TIMESTAMP;
-    db.ref().update(u).then(function(){
-      var e = document.getElementById('hcEstado');
-      if(e) e.textContent = '✅ Guardado solo - ya se ve en todos los dispositivos';
-      console.log('Auto-guardado:', campo, valor);
+
+    // Cuadro 8
+    const c8Tot = (Number(document.getElementById('c8Cargados').value) || 0) +
+                  (Number(document.getElementById('c8Rampa').value) || 0) +
+                  (Number(document.getElementById('c8Pend').value) || 0);
+    document.getElementById('totCuadro8').textContent = `${c8Tot} UT`;
+
+    // KPIs
+    const prodOp = opDir > 0 ? (totTon / opDir).toFixed(3) : '0.000';
+    const prodTot = totReal > 0 ? (totTon / totReal).toFixed(3) : '0.000';
+    document.getElementById('kpiCumpl').textContent = `${totCumpl}%`;
+    document.getElementById('kpiCumplSub').textContent = `${totReal} / ${totPlan} pers. (Meta: 100%)`;
+    document.getElementById('kpiTon').textContent = `${tonFmt} TN`;
+    document.getElementById('kpiTonSub').textContent = `Ratio: ${ratioGlob} TN/UT`;
+    document.getElementById('kpiUt').textContent = `${totUt} UT`;
+    document.getElementById('kpiUtSub').textContent = `${utCD} en CD | ${utCoch} en Cochera`;
+    document.getElementById('kpiProd').textContent = `${prodOp} TN/p`;
+    document.getElementById('kpiProdSub').textContent = `${prodTot} TN/p (Plantilla total)`;
+
+    const fechaTxt = document.getElementById('repFecha').value.split('-').reverse().join('/');
+    const turno = document.getElementById('repTurno').value;
+    document.getElementById('lblTurnoBanner').textContent = turno;
+    document.getElementById('txtWhatsapp').value =
+      `📋 REPORTE DEPRODECA ${turno} - ${fechaTxt}\n` +
+      `✅ Cumplimiento: ${totCumpl}% (${totReal}/${totPlan})\n` +
+      `📦 Toneladas: ${tonFmt} TN | 🚛 Transportes: ${totUt} UT (${utCD} CD / ${utCoch} Cochera)\n` +
+      `⚡ Productividad: ${prodOp} TN/pers | 📝 ${document.getElementById('repObs').value}`;
+  }
+
+  function autoGuardarDeprodeca() {
+    recalcularTodoDeprodeca();
+    setSyncUI('saving', 'Sincronizando cambios...');
+    clearTimeout(timerAutoSave);
+    timerAutoSave = setTimeout(() => guardarReporteDeprodecaFirebase(false), 700);
+  }
+
+  function guardarReporteDeprodecaFirebase(conAlerta) {
+    const fecha = document.getElementById('repFecha').value;
+    const turno = document.getElementById('repTurno').value;
+    const data = {
+      horaCorte: document.getElementById('repHoraCorte').value,
+      plan: Array.from(document.querySelectorAll('.plan-in')).map(i => Number(i.value) || 0),
+      real: Array.from(document.querySelectorAll('.real-in')).map(i => Number(i.value) || 0),
+      tonT1: parseFloat(document.getElementById('inTonT1').value) || 0,
+      tonT2: parseFloat(document.getElementById('inTonT2').value) || 0,
+      utT1: Number(document.getElementById('inUtT1').value) || 0,
+      utT2: Number(document.getElementById('inUtT2').value) || 0,
+      utCD: Number(document.getElementById('inUtCD').value) || 0,
+      utCochera: Number(document.getElementById('inUtCochera').value) || 0,
+      c8Cargados: Number(document.getElementById('c8Cargados').value) || 0,
+      c8Rampa: Number(document.getElementById('c8Rampa').value) || 0,
+      c8Pend: Number(document.getElementById('c8Pend').value) || 0,
+      c8Obs1: document.getElementById('c8Obs1').value,
+      c8Obs2: document.getElementById('c8Obs2').value,
+      c8Obs3: document.getElementById('c8Obs3').value,
+      hrPlan: document.getElementById('hrPlan').value,
+      estPlan: document.getElementById('estPlan').value,
+      hrProg: document.getElementById('hrProg').value,
+      estProg: document.getElementById('estProg').value,
+      hrDesp: document.getElementById('hrDesp').value,
+      estDesp: document.getElementById('estDesp').value,
+      obs: document.getElementById('repObs').value
+    };
+    ignorarEco = true;
+    db.ref(`reportes/lima_sur/${fecha}/${turno}`).set(data).then(() => {
+      setSyncUI('ok', 'Sincronizado en todos los dispositivos');
+      setTimeout(() => { ignorarEco = false; }, 400);
+      if (conAlerta) alert(`✅ Reporte ${turno} (${fecha}) guardado en la nube.`);
     });
   }
 
-  // Mapa de tus campos reales
-  var mapa = {
-    'hcUT_CD':'cd', 'hcUT_Cochera':'cochera',
-    'hcT1':'t1', 'hcT2':'t2',
-    'hcUT1':'ut1', 'hcUT2':'ut2',
-    'hcHora1':'h1', 'hcHora2':'h2', 'hcHora3':'h3',
-    'hcObs':'obs',
-    'c8_prog':'c8/prog', 'c8_carg':'c8/carg', 'c8_fact':'c8/fact',
-    'c8_ruta':'c8/ruta', 'c8_picking':'c8/picking', 'c8_cierre':'c8/cierre'
-  };
-
-  // 1. Guardar MIENTRAS escribes (input) con 800ms de espera
-  Object.keys(mapa).forEach(function(id){
-    var el = document.getElementById(id);
-    if(!el) return;
-    el.addEventListener('input', function(){
-      clearTimeout(timer);
-      timer = setTimeout(function(){
-        subirCampo(id, mapa[id]);
-        // Si es Cochera, tambien actualizar pendiente
-        if(id==='hcUT_Cochera'){
-          var v = parseInt(el.value)||0;
-          var txt = v===0 ? 'Sin pendientes. Todas las UT en CD.' : 'FALTAN LLEGAR '+v+' UT AL CD (Observación - UT en cochera)';
-          var p = document.getElementById('c8_pendiente');
-          if(p) p.value = txt;
-          var u2 = {}; u2[BASE+"/hc/c8/pendiente"] = txt;
-          db.ref().update(u2);
-        }
-        if(window.calcHC) window.calcHC();
-        if(window.calc8) window.calc8();
-      }, 800);
+  function cargarReporteDeprodecaFirebase() {
+    recalcularTodoDeprodeca();
+    const fecha = document.getElementById('repFecha').value;
+    const turno = document.getElementById('repTurno').value;
+    if (refReporte) refReporte.off();
+    refReporte = db.ref(`reportes/lima_sur/${fecha}/${turno}`);
+    refReporte.on('value', (snap) => {
+      if (ignorarEco) return;
+      const d = snap.val();
+      if (!d) return;
+      document.getElementById('repHoraCorte').value = d.horaCorte || '03:00';
+      if (d.plan) document.querySelectorAll('.plan-in').forEach((inp, i) => inp.value = d.plan[i] ?? inp.value);
+      if (d.real) document.querySelectorAll('.real-in').forEach((inp, i) => inp.value = d.real[i] ?? inp.value);
+      document.getElementById('inTonT1').value = d.tonT1 ?? 0;
+      document.getElementById('inTonT2').value = d.tonT2 ?? 0;
+      document.getElementById('inUtT1').value = d.utT1 ?? 0;
+      document.getElementById('inUtT2').value = d.utT2 ?? 0;
+      document.getElementById('inUtCD').value = d.utCD ?? 0;
+      document.getElementById('inUtCochera').value = d.utCochera ?? 0;
+      document.getElementById('c8Cargados').value = d.c8Cargados ?? 0;
+      document.getElementById('c8Rampa').value = d.c8Rampa ?? 0;
+      document.getElementById('c8Pend').value = d.c8Pend ?? 0;
+      document.getElementById('c8Obs1').value = d.c8Obs1 || '';
+      document.getElementById('c8Obs2').value = d.c8Obs2 || '';
+      document.getElementById('c8Obs3').value = d.c8Obs3 || '';
+      document.getElementById('hrPlan').value = d.hrPlan || '19:49';
+      document.getElementById('estPlan').value = d.estPlan || '✅ A tiempo';
+      document.getElementById('hrProg').value = d.hrProg || '20:52';
+      document.getElementById('estProg').value = d.estProg || '✅ A tiempo';
+      document.getElementById('hrDesp').value = d.hrDesp || '07:00';
+      document.getElementById('estDesp').value = d.estDesp || '🏁 Fin Turno';
+      document.getElementById('repObs').value = d.obs || '';
+      recalcularTodoDeprodeca();
+      setSyncUI('ok', 'Sincronizado en tiempo real');
     });
-    // 2. Tambien guardar cuando sales de la cajita (change)
-    el.addEventListener('change', function(){
-      clearTimeout(timer);
-      subirCampo(id, mapa[id]);
-    });
-  });
+  }
 
-  // 3. Dotación - tambien auto-guardado mientras escribes
-  document.querySelectorAll('.hc-plan, .hc-real').forEach(function(el){
-    el.addEventListener('input', function(){
-      clearTimeout(timer);
-      timer = setTimeout(function(){
-        var plan=[], real=[];
-        document.querySelectorAll('.hc-plan').forEach(function(x){ plan.push(parseInt(x.value)||0); });
-        document.querySelectorAll('.hc-real').forEach(function(x){ real.push(parseInt(x.value)||0); });
-        var u={}; u[BASE+"/hc/planificado"]=plan; u[BASE+"/hc/real"]=real;
-        db.ref().update(u);
-      }, 800);
-    });
-  });
+  function jalarDatosDesdeGarita() {
+    if (!unidadesActuales.length) return alert('No hay unidades en Garita hoy.');
+    const enCD = unidadesActuales.filter(u => u.estatus !== 'PERNOCTANDO' && u.estatus !== 'NO EN CD').length;
+    const enCoch = unidadesActuales.filter(u => u.estatus === 'PERNOCTANDO').length;
+    document.getElementById('inUtT2').value = enCD + enCoch;
+    document.getElementById('inUtCD').value = enCD;
+    document.getElementById('inUtCochera').value = enCoch;
+    autoGuardarDeprodeca();
+  }
 
-  console.log('AUTOGUARDADO EN VIVO ACTIVO - ya no necesitas el boton');
-})();
+  function copiarResumenWhatsApp() {
+    const t = document.getElementById('txtWhatsapp');
+    t.select();
+    navigator.clipboard.writeText(t.value);
+    alert('📋 Resumen copiado para WhatsApp.');
+  }
+
+  function toggleModoCaptura() {
+    document.body.classList.toggle('clean-capture');
+    document.getElementById('salirCapturaBar').style.display = document.body.classList.contains('clean-capture') ? 'block' : 'none';
+  }
+
+  function abrirModalAdmin(mod) {
+    document.getElementById('modalAdmin').classList.add('active');
+    cambiarModuloAdmin(mod);
+  }
+
+  function cerrarModalAdmin() {
+    document.getElementById('modalAdmin').classList.remove('active');
+  }
+
+  function cambiarModuloAdmin(mod) {
+    document.getElementById('moduloDeprodeca').style.display = mod === 'deprodeca' ? 'block' : 'none';
+    document.getElementById('moduloTat').style.display = mod === 'tat' ? 'block' : 'none';
+    document.getElementById('tabBtnDeprodeca').classList.toggle('active', mod === 'deprodeca');
+    document.getElementById('tabBtnTat').classList.toggle('active', mod === 'tat');
+    if (mod === 'tat') {
+      db.ref('data_madre_lima_sur').on('value', snap => {
+        const d = snap.val() || {};
+        const tb = document.getElementById('tbodyDataMadre');
+        tb.innerHTML = '';
+        Object.keys(d).sort().reverse().forEach(f => {
+          const lista = d[f].registros || [];
+          lista.forEach(r => {
+            tb.innerHTML += `<tr><td>${f}</td><td>${r.transporte}</td><td>${r.placa}</td><td>${r.tipo}</td><td>${r.pallets}</td><td>${r.llegada}</td><td>${r.inicio}</td><td>${r.salida}</td><td><strong>${r.tat}</strong></td></tr>`;
+          });
+        });
+      });
+    }
+  }
+
+  function borrarDataMadreFirebase() {
+    if (confirm('⚠️ ¿Seguro de borrar todo DATA MADRE?')) db.ref('data_madre_lima_sur').remove();
+  }
+
+  function exportarDeprodecaExcel() {
+    const wb = XLSX.utils.book_new();
+    const f = document.getElementById('repFecha').value;
+    const t = document.getElementById('repTurno').value;
+    const rows = [
+      ['REPORTE OPERACIONES LAVORO - DEPRODECA', t],
+      ['Fecha', f, 'Corte', document.getElementById('repHoraCorte').value],
+      ['Cumplimiento', document.getElementById('kpiCumpl').textContent, document.getElementById('kpiCumplSub').textContent],
+      ['Toneladas', document.getElementById('kpiTon').textContent, document.getElementById('kpiTonSub').textContent],
+      ['Transportes', document.getElementById('kpiUt').textContent, document.getElementById('kpiUtSub').textContent],
+      ['Productividad', document.getElementById('kpiProd').textContent, document.getElementById('kpiProdSub').textContent],
+      ['Observaciones', document.getElementById('repObs').value]
+    ];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), `DEPRODECA_${t}`);
+    XLSX.writeFile(wb, `Reporte_DEPRODECA_${t}_${f}.xlsx`);
+  }
+
+  function exportarTATExcel() {
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(unidadesActuales), 'TAT');
+    XLSX.writeFile(wb, `Unidades_TAT_${document.getElementById('fechaGarita').value}.xlsx`);
+  }
+
+  recalcularTodoDeprodeca();
+  escucharUnidadesFirebase();
+  cargarReporteDeprodecaFirebase();
 </script>
 </body>
 </html>
