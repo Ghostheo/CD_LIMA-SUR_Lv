@@ -339,19 +339,66 @@
               </table>
             </div>
 
-            <div class="sec-box">
-              <h3 class="sec-title">3. ESTATUS DE CARGA (CUADRO 8)</h3>
+                      <div class="sec-box">
+              <h3 class="sec-title">3. ESTATUS DE CARGA - UNIDADES LIMA SUR</h3>
               <table>
-                <thead><tr><th>Estado Operativo</th><th>Unidades</th><th>Observación</th></tr></thead>
+                <thead>
+                  <tr><th>Descripción</th><th>Cantidad</th><th>De</th><th>% del Total</th></tr>
+                </thead>
                 <tbody>
-                  <tr><td>Cargados / Despachados</td><td><input type="number" id="c8Cargados" class="table-input" value="55" oninput="autoGuardarDeprodeca()"></td><td><input type="text" id="c8Obs1" value="En ruta" style="width:100%;" oninput="autoGuardarDeprodeca()"></td></tr>
-                  <tr><td>En Rampa / Cargando</td><td><input type="number" id="c8Rampa" class="table-input" value="5" oninput="autoGuardarDeprodeca()"></td><td><input type="text" id="c8Obs2" value="Turno siguiente" style="width:100%;" oninput="autoGuardarDeprodeca()"></td></tr>
-                  <tr><td>Pendientes / En Espera</td><td><input type="number" id="c8Pend" class="table-input" value="0" oninput="autoGuardarDeprodeca()"></td><td><input type="text" id="c8Obs3" value="Sin pendientes" style="width:100%;" oninput="autoGuardarDeprodeca()"></td></tr>
+                  <tr>
+                    <td>UT Programadas</td>
+                    <td><input type="number" id="c8Prog" class="table-input" value="60" oninput="autoGuardarDeprodeca()"></td>
+                    <td>-</td>
+                    <td id="c8PctProg">100%</td>
+                  </tr>
+                  <tr>
+                    <td>UT Cargados</td>
+                    <td><input type="number" id="c8Carg" class="table-input" value="50" oninput="autoGuardarDeprodeca()"></td>
+                    <td class="c8BaseLabel">/ 60</td>
+                    <td id="c8PctCarg">83%</td>
+                  </tr>
+                  <tr>
+                    <td>UT Facturadas</td>
+                    <td><input type="number" id="c8Fact" class="table-input" value="48" oninput="autoGuardarDeprodeca()"></td>
+                    <td class="c8BaseLabel">/ 60</td>
+                    <td id="c8PctFact">80%</td>
+                  </tr>
+                  <tr>
+                    <td>UT En Ruta</td>
+                    <td><input type="number" id="c8Ruta" class="table-input" value="50" oninput="autoGuardarDeprodeca()"></td>
+                    <td class="c8BaseLabel">/ 60</td>
+                    <td id="c8PctRuta">83%</td>
+                  </tr>
+                  <tr>
+                    <td>Picking</td>
+                    <td><input type="number" id="c8Pick" class="table-input" value="85" oninput="autoGuardarDeprodeca()"></td>
+                    <td>%</td>
+                    <td id="c8PctPick">85%</td>
+                  </tr>
+                  <tr>
+                    <td>Cierre</td>
+                    <td><input type="time" id="c8Cierre" value="07:00" oninput="autoGuardarDeprodeca()"></td>
+                    <td>AM/PM</td>
+                    <td id="c8CierreFmt">07:00 AM</td>
+                  </tr>
+                  <tr>
+                    <td>Pendiente por llegar al CD<br><small style="color:#64748b;">(Observación - UT en cochera)</small></td>
+                    <td colspan="3"><textarea id="c8ObsCochera" rows="2" style="width:100%;" oninput="autoGuardarDeprodeca()"></textarea></td>
+                  </tr>
                 </tbody>
                 <tfoot>
-                  <tr class="total-row"><td>Total Cuadro 8</td><td id="totCuadro8">60 UT</td><td>Sincronizado</td></tr>
+                  <tr class="total-row">
+                    <td>UT Pendientes por Cargar</td>
+                    <td id="c8PendVal">10 UT</td>
+                    <td>UT</td>
+                    <td id="c8PendPct">17%</td>
+                  </tr>
                 </tfoot>
               </table>
+              <div id="c8EstadoTexto" style="text-align:center; font-size:11.5px; font-weight:700; color:#00a86b; margin-top:6px;">
+                Todo OK - Cargados 83% | Pendientes 10 UT
+              </div>
             </div>
           </div>
 
@@ -628,11 +675,37 @@
       badge.textContent = `⚠️ Dif: ${totPatio - totUt} UT`;
     }
 
-    // Cuadro 8
-    const c8Tot = (Number(document.getElementById('c8Cargados').value) || 0) +
-                  (Number(document.getElementById('c8Rampa').value) || 0) +
-                  (Number(document.getElementById('c8Pend').value) || 0);
-    document.getElementById('totCuadro8').textContent = `${c8Tot} UT`;
+        // Cuadro 8 - Estatus de Carga Unidades Lima Sur
+    const c8Prog = Number(document.getElementById('c8Prog').value) || 0;
+    const c8Carg = Number(document.getElementById('c8Carg').value) || 0;
+    const c8Fact = Number(document.getElementById('c8Fact').value) || 0;
+    const c8Ruta = Number(document.getElementById('c8Ruta').value) || 0;
+    const c8Pick = Number(document.getElementById('c8Pick').value) || 0;
+    const c8Cierre = document.getElementById('c8Cierre').value || '07:00';
+
+    document.querySelectorAll('.c8BaseLabel').forEach(el => el.textContent = `/ ${c8Prog}`);
+    const pctCarg = c8Prog > 0 ? Math.round((c8Carg / c8Prog) * 100) : 0;
+    const pctFact = c8Prog > 0 ? Math.round((c8Fact / c8Prog) * 100) : 0;
+    const pctRuta = c8Prog > 0 ? Math.round((c8Ruta / c8Prog) * 100) : 0;
+    const pendUT = Math.max(0, c8Prog - c8Carg);
+    const pendPct = c8Prog > 0 ? Math.round((pendUT / c8Prog) * 100) : 0;
+
+    document.getElementById('c8PctProg').textContent = c8Prog > 0 ? '100%' : '0%';
+    document.getElementById('c8PctCarg').textContent = `${pctCarg}%`;
+    document.getElementById('c8PctFact').textContent = `${pctFact}%`;
+    document.getElementById('c8PctRuta').textContent = `${pctRuta}%`;
+    document.getElementById('c8PctPick').textContent = `${c8Pick}%`;
+
+    const [hh, mm] = c8Cierre.split(':').map(Number);
+    const ampm = hh >= 12 ? 'PM' : 'AM';
+    const hh12 = String(hh % 12 || 12).padStart(2, '0');
+    document.getElementById('c8CierreFmt').textContent = `${hh12}:${String(mm || 0).padStart(2, '0')} ${ampm}`;
+
+    document.getElementById('c8PendVal').textContent = `${pendUT} UT`;
+    document.getElementById('c8PendPct').textContent = `${pendPct}%`;
+    document.getElementById('c8EstadoTexto').textContent =
+      `${pendUT === 0 ? '✅ Turno Cerrado' : 'Todo OK'} - Cargados ${pctCarg}% | Pendientes ${pendUT} UT`;
+
 
     // KPIs
     const prodOp = opDir > 0 ? (totTon / opDir).toFixed(3) : '0.000';
@@ -676,13 +749,13 @@
       utT2: Number(document.getElementById('inUtT2').value) || 0,
       utCD: Number(document.getElementById('inUtCD').value) || 0,
       utCochera: Number(document.getElementById('inUtCochera').value) || 0,
-      c8Cargados: Number(document.getElementById('c8Cargados').value) || 0,
-      c8Rampa: Number(document.getElementById('c8Rampa').value) || 0,
-      c8Pend: Number(document.getElementById('c8Pend').value) || 0,
-      c8Obs1: document.getElementById('c8Obs1').value,
-      c8Obs2: document.getElementById('c8Obs2').value,
-      c8Obs3: document.getElementById('c8Obs3').value,
-      hrPlan: document.getElementById('hrPlan').value,
+            c8Prog: Number(document.getElementById('c8Prog').value) || 0,
+      c8Carg: Number(document.getElementById('c8Carg').value) || 0,
+      c8Fact: Number(document.getElementById('c8Fact').value) || 0,
+      c8Ruta: Number(document.getElementById('c8Ruta').value) || 0,
+      c8Pick: Number(document.getElementById('c8Pick').value) || 0,
+      c8Cierre: document.getElementById('c8Cierre').value,
+      c8ObsCochera: document.getElementById('c8ObsCochera').value,
       estPlan: document.getElementById('estPlan').value,
       hrProg: document.getElementById('hrProg').value,
       estProg: document.getElementById('estProg').value,
@@ -717,12 +790,14 @@
       document.getElementById('inUtT2').value = d.utT2 ?? 0;
       document.getElementById('inUtCD').value = d.utCD ?? 0;
       document.getElementById('inUtCochera').value = d.utCochera ?? 0;
-      document.getElementById('c8Cargados').value = d.c8Cargados ?? 0;
-      document.getElementById('c8Rampa').value = d.c8Rampa ?? 0;
-      document.getElementById('c8Pend').value = d.c8Pend ?? 0;
-      document.getElementById('c8Obs1').value = d.c8Obs1 || '';
-      document.getElementById('c8Obs2').value = d.c8Obs2 || '';
-      document.getElementById('c8Obs3').value = d.c8Obs3 || '';
+            document.getElementById('c8Prog').value = d.c8Prog ?? 60;
+      document.getElementById('c8Carg').value = d.c8Carg ?? 50;
+      document.getElementById('c8Fact').value = d.c8Fact ?? 48;
+      document.getElementById('c8Ruta').value = d.c8Ruta ?? 50;
+      document.getElementById('c8Pick').value = d.c8Pick ?? 85;
+      document.getElementById('c8Cierre').value = d.c8Cierre || '07:00';
+      document.getElementById('c8ObsCochera').value = d.c8ObsCochera || '';
+
       document.getElementById('hrPlan').value = d.hrPlan || '19:49';
       document.getElementById('estPlan').value = d.estPlan || '✅ A tiempo';
       document.getElementById('hrProg').value = d.hrProg || '20:52';
