@@ -895,5 +895,31 @@
   escucharUnidadesFirebase();
   cargarReporteDeprodecaFirebase();
 </script>
+<script>
+// PARCHE FIX hrPlan - Luis Vallejo
+(function(){
+  // 1. Cuando cambies Planificación, guardarlo directo en Firebase
+  const inp = document.getElementById('hrPlan');
+  if(!inp) return;
+  inp.addEventListener('input', function(){
+    try{
+      const fecha = document.getElementById('repFecha').value;
+      const turno = document.getElementById('repTurno').value;
+      db.ref(`reportes/lima_sur/${fecha}/${turno}/hrPlan`).set(inp.value);
+    }catch(e){}
+  });
+  // 2. Cuando cargue, si viene 19:49 por defecto, corregirlo con lo de Firebase
+  setTimeout(function(){
+    try{
+      const fecha = document.getElementById('repFecha').value;
+      const turno = document.getElementById('repTurno').value;
+      db.ref(`reportes/lima_sur/${fecha}/${turno}/hrPlan`).once('value').then(snap=>{
+        const v = snap.val();
+        if(v) document.getElementById('hrPlan').value = v;
+      });
+    }catch(e){}
+  }, 1500);
+})();
+</script>
 </body>
 </html>
