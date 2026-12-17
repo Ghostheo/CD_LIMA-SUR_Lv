@@ -505,7 +505,7 @@
   if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
   const db = firebase.database();
 
-  const hoyISO = new Date().toISOString().split('T')[0];
+  const hoyISO = new Date().toLocaleDateString('en-CA');
   document.getElementById('fechaGarita').value = hoyISO;
   document.getElementById('repFecha').value = hoyISO;
   document.getElementById('fechaHeaderTexto').textContent = new Date().toLocaleDateString('es-PE', {
