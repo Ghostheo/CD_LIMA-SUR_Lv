@@ -896,30 +896,42 @@
   cargarReporteDeprodecaFirebase();
 </script>
 <script>
-// PARCHE FIX hrPlan - Luis Vallejo
-(function(){
-  // 1. Cuando cambies Planificación, guardarlo directo en Firebase
-  const inp = document.getElementById('hrPlan');
-  if(!inp) return;
-  inp.addEventListener('input', function(){
-    try{
-      const fecha = document.getElementById('repFecha').value;
-      const turno = document.getElementById('repTurno').value;
-      db.ref(`reportes/lima_sur/${fecha}/${turno}/hrPlan`).set(inp.value);
-    }catch(e){}
+// FIX DEFINITIVO hrPlan - reemplaza guardar y cargar
+function guardarReporteDeprodecaFirebase(conAlerta) {
+  const fecha = document.getElementById('repFecha').value;
+  const turno = document.getElementById('repTurno').value;
+  const data = {
+    horaCorte: document.getElementById('repHoraCorte').value,
+    plan: Array.from(document.querySelectorAll('.plan-in')).map(i => Number(i.value) || 0),
+    real: Array.from(document.querySelectorAll('.real-in')).map(i => Number(i.value) || 0),
+    tonT1: parseFloat(document.getElementById('inTonT1').value) || 0,
+    tonT2: parseFloat(document.getElementById('inTonT2').value) || 0,
+    utT1: Number(document.getElementById('inUtT1').value) || 0,
+    utT2: Number(document.getElementById('inUtT2').value) || 0,
+    utCD: Number(document.getElementById('inUtCD').value) || 0,
+    utCochera: Number(document.getElementById('inUtCochera').value) || 0,
+    c8Prog: Number(document.getElementById('c8Prog').value) || 0,
+    c8Carg: Number(document.getElementById('c8Carg').value) || 0,
+    c8Fact: Number(document.getElementById('c8Fact').value) || 0,
+    c8Ruta: Number(document.getElementById('c8Ruta').value) || 0,
+    c8Pick: Number(document.getElementById('c8Pick').value) || 0,
+    c8Cierre: document.getElementById('c8Cierre').value,
+    c8ObsCochera: document.getElementById('c8ObsCochera').value,
+    estPlan: document.getElementById('estPlan').value,
+    hrPlan: document.getElementById('hrPlan').value,
+    hrProg: document.getElementById('hrProg').value,
+    estProg: document.getElementById('estProg').value,
+    hrDesp: document.getElementById('hrDesp').value,
+    estDesp: document.getElementById('estDesp').value,
+    obs: document.getElementById('repObs').value
+  };
+  ignorarEco = true;
+  db.ref(`reportes/lima_sur/${fecha}/${turno}`).set(data).then(() => {
+    setSyncUI('ok', 'Sincronizado en todos los dispositivos');
+    setTimeout(() => { ignorarEco = false; }, 400);
+    if (conAlerta) alert(`✅ Reporte ${turno} (${fecha}) guardado en la nube.`);
   });
-  // 2. Cuando cargue, si viene 19:49 por defecto, corregirlo con lo de Firebase
-  setTimeout(function(){
-    try{
-      const fecha = document.getElementById('repFecha').value;
-      const turno = document.getElementById('repTurno').value;
-      db.ref(`reportes/lima_sur/${fecha}/${turno}/hrPlan`).once('value').then(snap=>{
-        const v = snap.val();
-        if(v) document.getElementById('hrPlan').value = v;
-      });
-    }catch(e){}
-  }, 1500);
-})();
+}
 </script>
 </body>
 </html>
