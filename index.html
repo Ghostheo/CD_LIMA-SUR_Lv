@@ -6,12 +6,12 @@
   <title>Status CD LIMA SUR - Control Operativo & DEPRODECA</title>
     <script>
     [
-      "https://" + "https://sheetjs.com",
-      "https://" + "https://gstatic.com",
-      "https://" + "https://gstatic.com"
+      ["https:/", "https://sheetjs.com", "xlsx-0.20.1", "package", "dist", "xlsx.full.min.js"].join("/"),
+      ["https:/", "https://gstatic.com", "firebasejs", "9.23.0", "firebase-app-compat.js"].join("/"),
+      ["https:/", "https://gstatic.com", "firebasejs", "9.23.0", "firebase-database-compat.js"].join("/")
     ].forEach(u => document.write('<script src="' + u + '"><\/script>'));
   </script>
-
+ 
   <style>
     :root {
       --primary: #0f2942; --primary-light: #1c456e; --accent: #00a86b;
